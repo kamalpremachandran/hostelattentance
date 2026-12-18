@@ -235,7 +235,7 @@
     };
 
     const DEFAULT_BACKUP = {
-      version: "bh_v11_firebase_full",
+      version: "bh_v11_firebase_final",
       updatedAt: "2026-12-18T07:01:00.000Z",
       students: [
         { slNo: 1,  id: "st_01", block: "A", roomNo: "2",  name: "Sawfan",           studentClass: "10th Std" },
@@ -322,11 +322,11 @@
     };
 
     const CHECKPOINTS = [
-      { id: 'cp_8am',   short: 'Morning Departure',   label: '8:00 AM Morning Departure',   statuses: ['Present', 'School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
-      { id: 'cp_430pm', short: 'School Bus Boarding', label: '4:30 PM School Bus Boarding', statuses: ['Boarded', 'Present', 'Eduvila', 'Leave'] },
-      { id: 'cp_445pm', short: 'Hostel Entry',        label: '5:00 PM Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
-      { id: 'cp_630pm', short: 'Evening Study',       label: '6:30 PM Evening Study Hall',  statuses: ['Present', 'Study Hall', 'School', 'Leave'] },
-      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Roll Call',             statuses: ['Present', 'Leave'] }
+      { id: 'cp_8am',   short: 'Morning Departure',   label: 'Morning Departure',   statuses: ['Present', 'School', 'Eduvila', 'Temp Eduvila', 'Leave', 'Absent'] },
+      { id: 'cp_430pm', short: 'School Bus Boarding', label: 'School Bus Boarding', statuses: ['Boarded', 'Present', 'Eduvila', 'Leave', 'Absent'] },
+      { id: 'cp_445pm', short: 'Hostel Entry',        label: 'Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave', 'Absent'] },
+      { id: 'cp_630pm', short: 'Evening Study',       label: 'Evening Study Hall',  statuses: ['Present', 'Study Hall', 'School', 'Leave', 'Absent'] },
+      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Roll Call',     statuses: ['Present', 'Leave', 'Absent'] }
     ];
 
     const ADMIN_ONLY_TABS = ['directory', 'settings', 'sync'];
@@ -346,6 +346,7 @@
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function fmtDate(iso) { const [y,m,d] = (iso || '').split('-'); return d ? `${d}/${m}/${y}` : iso; }
+    function formatCurrentTime12h() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }); }
     function isAdmin() { return !!(currentUser && String(currentUser.role).toLowerCase() === 'admin'); }
     function requireAdmin(msg) { if (!isAdmin()) { showToast('Admin access required for ' + msg, 'error'); return false; } return true; }
     function formatClassName(raw) {
@@ -370,6 +371,12 @@
         const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
         document.execCommand('copy'); document.body.removeChild(ta); showToast(msg || 'Copied!', 'success');
       });
+    }
+
+    function stampLiveTimeInReport(text) {
+      const liveTime = formatCurrentTime12h();
+      if (/⏰\s*[^\n]+/.test(text)) return text.replace(/⏰\s*[^\n]+/, `⏰ ${liveTime}`);
+      return text;
     }
 
     function setSyncStatus(mode, text) {
@@ -492,7 +499,40 @@
       return state.attendance[dateIso];
     }
 
-    // Optional Carry-over / Cascade to subsequent checkpoints
+    function getPreviousCheckpointId(cpId) {
+      const idx = CHECKPOINTS.findIndex(c => c.id === cpId);
+      return idx > 0 ? CHECKPOINTS[idx - 1].id : null;
+    }
+
+    function mapStatusToCheckpoint(rawStatus, targetCp) {
+      if (!rawStatus) return '';
+      if (targetCp.statuses.includes(rawStatus)) return rawStatus;
+      if (rawStatus === 'Absent') return targetCp.statuses.includes('Absent') ? 'Absent' : 'Leave';
+      if (rawStatus === 'Leave') return targetCp.statuses.includes('Leave') ? 'Leave' : 'Absent';
+      if (['Present', 'Boarded', 'School', 'Study Hall'].includes(rawStatus)) {
+        return targetCp.statuses.includes('Present') ? 'Present' : targetCp.statuses[0];
+      }
+      return targetCp.statuses[0] || '';
+    }
+
+    function carryOverFromPreviousCheckpoint(cpId) {
+      const prevId = getPreviousCheckpointId(cpId);
+      const targetCp = CHECKPOINTS.find(c => c.id === cpId);
+      if (!prevId || !targetCp) { showToast('No previous checkpoint', 'info'); return; }
+      const dayAtt = ensureDateAtt(currentDate);
+      const prevAtt = dayAtt[prevId] || {};
+      const nextAtt = {};
+      state.students.forEach(s => {
+        if (prevAtt[s.id]) nextAtt[s.id] = mapStatusToCheckpoint(prevAtt[s.id], targetCp);
+      });
+      dayAtt[cpId] = nextAtt;
+      delete state.customReports[`${currentDate}__${cpId}`];
+      cascadeFromCheckpoint(cpId);
+      saveState(false); renderTab();
+      const prevCp = CHECKPOINTS.find(c => c.id === prevId);
+      showToast(`Carried over from ${prevCp ? prevCp.short : prevId}`, 'success');
+    }
+
     function cascadeFromCheckpoint(cpId) {
       if (!isCarryOverEnabled()) return;
       const dayAtt = ensureDateAtt(currentDate);
@@ -500,8 +540,13 @@
       if (startIdx < 0) return;
       const sourceMap = dayAtt[cpId] || {};
       for (let i = startIdx + 1; i < CHECKPOINTS.length; i++) {
-        dayAtt[CHECKPOINTS[i].id] = clone(sourceMap);
-        delete state.customReports[`${currentDate}__${CHECKPOINTS[i].id}`];
+        const targetCp = CHECKPOINTS[i];
+        const mapped = {};
+        Object.keys(sourceMap).forEach(stId => {
+          if (sourceMap[stId]) mapped[stId] = mapStatusToCheckpoint(sourceMap[stId], targetCp);
+        });
+        dayAtt[targetCp.id] = mapped;
+        delete state.customReports[`${currentDate}__${targetCp.id}`];
       }
     }
 
@@ -569,8 +614,7 @@
       if (otherReason) reasonParts.push(otherReason);
       const finalReason = reasonParts.join(' — ') || 'Unspecified';
 
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const timeStr = formatCurrentTime12h();
       state.gate.unshift({
         id: 'gt_' + Date.now(),
         date: currentDate,
@@ -590,9 +634,8 @@
     function markGateIn(gateId) {
       const item = (state.gate || []).find(g => g.id === gateId);
       if (!item) return;
-      const now = new Date();
       item.status = 'IN';
-      item.inTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      item.inTime = formatCurrentTime12h();
       saveState(false); renderTab(); showToast(`${item.studentName} returned (IN)`, 'success');
     }
 
@@ -602,12 +645,13 @@
       saveState(false); renderTab();
     }
 
-    // Attendance WhatsApp Report
+    // Final Attendance WhatsApp Report
     function generateWaReport(cpId) {
-      const cp = CHECKPOINTS.find(c => c.id === cpId) || CHECKPOINTS[2];
-      const att = (state.attendance[currentDate] && state.attendance[currentDate][cp.id]) || {};
+      const att = (state.attendance[currentDate] && state.attendance[currentDate][cpId]) || {};
       const hdr = (state.settings?.branding?.reportHeader || DEFAULT_BRANDING.reportHeader).trim();
       const ftr = (state.settings?.branding?.reportFooter || '').trim();
+      const totalStudents = state.students.length;
+      const nowTime = formatCurrentTime12h();
 
       let totalPresent = 0;
       let totalLeave = 0;
@@ -624,20 +668,26 @@
         totalLeave += leaveStudents.length;
 
         const boldClass = `*${formatClassName(cl)}*`;
-        const presentLines = presentStudents.map((s, idx) => `🟢 ${idx + 1}. ${s.name}`).join('\n');
-        classBlocks.push(`${boldClass} — ${presentStudents.length}/${sts.length} | 🟢${presentLines ? `\n${presentLines}` : ''}`);
+        const presentLines = presentStudents.map((s, idx) => `✅ ${idx + 1}. _${s.name}_`).join('\n');
+        classBlocks.push(`${boldClass} — ${presentStudents.length}/${sts.length}${presentLines ? `\n${presentLines}` : ''}`);
 
         if (leaveStudents.length) {
-          const leaveLines = leaveStudents.map((s, idx) => `🟡 ${idx + 1}. ${s.name} (${att[s.id]})`).join('\n');
+          const leaveLines = leaveStudents.map((s, idx) => `🟡 ${idx + 1}. _${s.name}_ (${att[s.id]})`).join('\n');
           leaveByClass.push(`${boldClass}\n${leaveLines}`);
         }
       });
 
-      const leaveSection = leaveByClass.length
-        ? `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - ${totalLeave}/${state.students.length}\n\n${leaveByClass.join('\n\n')}`
-        : `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - 0/${state.students.length}`;
+      const pct = totalStudents ? Math.round((totalPresent / totalStudents) * 100) : 0;
+      const projectedSummary =
+        `━━━━━━━━━━━━━━\n` +
+        `📊 *TOTAL PRESENT : ${totalPresent} / ${totalStudents}* *(${pct}%)*\n` +
+        `━━━━━━━━━━━━━━`;
 
-      return `${hdr}\n📅 Date: ${fmtDate(currentDate)} | ⏰ ${cp.label}\n*Total Present - ${totalPresent}/${state.students.length}*\n\n${classBlocks.join('\n\n')}${leaveSection}${ftr ? `\n\n${ftr}` : ''}`;
+      const leaveSection = leaveByClass.length
+        ? `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - ${totalLeave}/${totalStudents}\n\n${leaveByClass.join('\n\n')}`
+        : `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - 0/${totalStudents}`;
+
+      return `${hdr}\n📅 Date: ${fmtDate(currentDate)} | ⏰ ${nowTime}\n${projectedSummary}\n\n${classBlocks.join('\n\n')}${leaveSection}${ftr ? `\n\n${ftr}` : ''}`;
     }
 
     // Gate OUT / IN WhatsApp Report
@@ -654,7 +704,7 @@
         ? inLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Unspecified'}\n   • Out: ${g.outTime || '-'} → Returned: ${g.inTime || '-'}`).join('\n\n')
         : 'None';
 
-      return `*🚪 Bright Hostel — Gate Log*\n📅 Date: ${fmtDate(currentDate)}\n*Currently OUT: ${outLogs.length} | Returned (IN): ${inLogs.length}*\n\n*🟠 Currently OUT*\n${outSection}\n\n*🟢 Returned (IN)*\n${inSection}\n\n━━━━━━━━━━━━━━━━━━\n*Note:* Temp exits are tracked for same-day return unless marked Leave.`;
+      return `*🚪 Bright Hostel — Gate Log*\n📅 Date: ${fmtDate(currentDate)} | ⏰ ${formatCurrentTime12h()}\n*Currently OUT: ${outLogs.length} | Returned (IN): ${inLogs.length}*\n\n*🟠 Currently OUT*\n${outSection}\n\n*🟢 Returned (IN)*\n${inSection}\n\n━━━━━━━━━━━━━━━━━━\n*Note:* Temp exits are tracked for same-day return unless marked Leave.`;
     }
 
     function openWaPreview(cpId) {
@@ -663,7 +713,8 @@
       const key = `${currentDate}__${cpId}`;
       document.getElementById('waModalTitle').textContent = `WhatsApp Report — ${fmtDate(currentDate)}`;
       const ta = document.getElementById('waModalTextarea');
-      ta.value = state.customReports[key] !== undefined ? state.customReports[key] : generateWaReport(cpId);
+      const baseText = state.customReports[key] !== undefined ? state.customReports[key] : generateWaReport(cpId);
+      ta.value = stampLiveTimeInReport(baseText);
       ta.readOnly = !isAdmin();
       document.getElementById('waRegenBtn').classList.toggle('hidden', !isAdmin());
       openModal('waModal');
@@ -686,8 +737,43 @@
       saveState(true);
     }
 
-    function copyModalReport() { copyTextFallback(document.getElementById('waModalTextarea').value, 'WhatsApp report copied!'); }
-    function shareModalReport() { window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('waModalTextarea').value)}`, '_blank', 'noopener'); }
+    function copyModalReport() {
+      const ta = document.getElementById('waModalTextarea');
+      const updated = modalMode === 'attendance' ? stampLiveTimeInReport(ta.value) : ta.value;
+      ta.value = updated;
+      copyTextFallback(updated, 'WhatsApp report copied with live time!');
+    }
+
+    function shareModalReport() {
+      const ta = document.getElementById('waModalTextarea');
+      const updated = modalMode === 'attendance' ? stampLiveTimeInReport(ta.value) : ta.value;
+      ta.value = updated;
+      window.open(`https://wa.me/?text=${encodeURIComponent(updated)}`, '_blank', 'noopener');
+    }
+
+    function copyInlineAttendance(cpId) {
+      const ta = document.getElementById('inlineWA');
+      if (!ta) return;
+      const updated = stampLiveTimeInReport(ta.value);
+      ta.value = updated;
+      if (isAdmin()) {
+        state.customReports[`${currentDate}__${cpId}`] = updated;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      copyTextFallback(updated, 'Copied with live time!');
+    }
+
+    function shareInlineAttendance(cpId) {
+      const ta = document.getElementById('inlineWA');
+      if (!ta) return;
+      const updated = stampLiveTimeInReport(ta.value);
+      ta.value = updated;
+      if (isAdmin()) {
+        state.customReports[`${currentDate}__${cpId}`] = updated;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(updated)}`, '_blank', 'noopener');
+    }
 
     function toggleClassAccordion(cpId, cl) {
       const k = `${cpId}__${cl}`;
@@ -711,7 +797,7 @@
 
     function getStatusBtnClass(st, active) {
       if (!active) return 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-      if (st === 'Leave') return 'bg-yellow-400 text-slate-900 border-yellow-600';
+      if (st === 'Leave' || st === 'Absent') return 'bg-yellow-400 text-slate-900 border-yellow-600';
       if (st === 'Pending') return 'bg-rose-600 text-white border-rose-600';
       if (st === 'Eduvila') return 'bg-blue-100 text-blue-800 border-blue-400';
       if (st === 'Temp Eduvila') return 'bg-orange-100 text-orange-800 border-orange-400';
@@ -722,10 +808,11 @@
       const gateLogs = getGateForDate();
       const gateOut = gateLogs.filter(g => g.status === 'OUT').length;
       const gateIn = gateLogs.filter(g => g.status === 'IN').length;
+      const totalStudents = state.students.length;
       return `
         <div class="space-y-4">
           <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
-            <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${state.students.length} Students • ${currentUser?.name} (${currentUser?.role})</p></div>
+            <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${totalStudents} Students • ${currentUser?.name} (${currentUser?.role})</p></div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="switchTab('gate')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20">🚶 Gate Out</button>
               <button type="button" onclick="openWaPreview('cp_445pm')" class="px-4 py-2 rounded-xl bg-white bh-text-primary text-xs font-extrabold">📲 WhatsApp Report</button>
@@ -735,21 +822,25 @@
             ${getEnabledCheckpoints().map(c => {
               const a = (state.attendance[currentDate] && state.attendance[currentDate][c.id]) || {};
               const cnt = Object.values(a).filter(v => isPresentStatus(v)).length;
-              return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-                <div class="text-xs font-extrabold bh-text-primary">${c.label}</div>
-                <div class="text-2xl font-extrabold bh-text-accent mt-1">${cnt}/${state.students.length}</div>
+              const pct = totalStudents ? Math.round((cnt / totalStudents) * 100) : 0;
+              return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="text-xs font-extrabold bh-text-primary">${c.label}</div>
+                  <div class="text-3xl font-black bh-text-accent mt-1">${cnt}<span class="text-sm font-bold text-slate-400">/${totalStudents}</span></div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div></div>
+                  <div class="text-[10px] font-bold text-slate-500 mt-1">${pct}% Present</div>
+                </div>
                 <div class="flex gap-1.5 mt-3">
                   <button type="button" onclick="switchTab('${c.id}')" class="flex-1 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">Open</button>
                   <button type="button" onclick="openWaPreview('${c.id}')" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WA</button>
                 </div>
               </div>`;
             }).join('')}
-            <!-- Gate OUT Summary Card -->
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
               <div>
                 <div class="text-xs font-extrabold text-amber-900">🚪 Gate OUT Summary</div>
-                <div class="text-2xl font-extrabold text-amber-700 mt-1">${gateOut} <span class="text-xs font-semibold text-amber-800">OUT</span></div>
-                <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">Returned (IN): ${gateIn}</div>
+                <div class="text-3xl font-black text-amber-700 mt-1">${gateOut} <span class="text-xs font-semibold text-amber-800">OUT</span></div>
+                <div class="text-[11px] font-semibold text-emerald-700 mt-1">Returned (IN): ${gateIn}</div>
               </div>
               <div class="flex gap-1.5 mt-3">
                 <button type="button" onclick="switchTab('gate')" class="flex-1 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Open Log</button>
@@ -763,9 +854,14 @@
     function renderCheckpoint(cpId) {
       const cp = CHECKPOINTS.find(c => c.id === cpId);
       const att = ensureDateAtt(currentDate)[cpId];
+      const totalStudents = state.students.length;
+      const totalPresent = state.students.filter(s => isPresentStatus(att[s.id])).length;
+      const pct = totalStudents ? Math.round((totalPresent / totalStudents) * 100) : 0;
       const reportKey = `${currentDate}__${cpId}`;
       const reportVal = state.customReports[reportKey] !== undefined ? state.customReports[reportKey] : generateWaReport(cpId);
       const classes = classFilter === 'ALL' ? state.classes : [classFilter];
+      const prevId = getPreviousCheckpointId(cpId);
+      const prevCp = prevId ? CHECKPOINTS.find(c => c.id === prevId) : null;
 
       const blocks = classes.map(cl => {
         const sts = state.students.filter(s => s.studentClass === cl && (!searchFilter || s.name.toLowerCase().includes(searchFilter.toLowerCase())));
@@ -796,9 +892,17 @@
       return `
         <div class="space-y-4">
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</h2>
+                <div class="mt-1 inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <span class="text-[11px] font-bold uppercase text-emerald-800">Total Present</span>
+                  <span class="text-base font-black text-emerald-700">${totalPresent}/${totalStudents}</span>
+                  <span class="text-xs font-extrabold text-emerald-900">(${pct}%)</span>
+                </div>
+              </div>
               <div class="flex flex-wrap items-center gap-2">
+                ${prevCp ? `<button type="button" onclick="carryOverFromPreviousCheckpoint('${cpId}')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">⇄ Carry Over Prev (${prevCp.short})</button>` : ''}
                 <label class="inline-flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 cursor-pointer">
                   <span>Auto Carry-Over</span>
                   <span class="bh-switch"><input type="checkbox" ${isCarryOverEnabled()?'checked':''} onchange="toggleCarryOverSwitch(this.checked)" /><span class="bh-slider"></span></span>
@@ -824,11 +928,11 @@
               <h3 class="text-sm font-extrabold bh-text-primary">WhatsApp Template Preview</h3>
               <div class="flex gap-1.5">
                 ${isAdmin() ? `<button type="button" onclick="delete state.customReports['${reportKey}'];saveState(true);renderTab();" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">↺ Regenerate</button>` : ''}
-                <button type="button" onclick="copyTextFallback(document.getElementById('inlineWA').value,'Copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
-                <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('inlineWA').value),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
+                <button type="button" onclick="copyInlineAttendance('${cpId}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
+                <button type="button" onclick="shareInlineAttendance('${cpId}')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
               </div>
             </div>
-            <textarea id="inlineWA" ${isAdmin() ? `oninput="state.customReports['${reportKey}']=this.value;localStorage.setItem(STORAGE_KEY,JSON.stringify(state))"` : 'readonly'} rows="14"
+            <textarea id="inlineWA" ${isAdmin() ? `oninput="state.customReports['${reportKey}']=this.value;localStorage.setItem(STORAGE_KEY,JSON.stringify(state))"` : 'readonly'} rows="16"
               class="w-full p-3 text-xs font-mono bg-[#0f172a] text-slate-100 rounded-xl">${esc(reportVal)}</textarea>
           </div>
         </div>`;
@@ -901,8 +1005,8 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-extrabold bh-text-primary">Gate WhatsApp Template Preview</h3>
               <div class="flex gap-1.5">
-                <button type="button" onclick="copyTextFallback(document.getElementById('inlineGateWA').value,'Gate report copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
-                <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('inlineGateWA').value),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
+                <button type="button" onclick="copyTextFallback(generateGateWaReport(),'Gate report copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
+                <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(generateGateWaReport()),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
               </div>
             </div>
             <textarea id="inlineGateWA" readonly rows="10" class="w-full p-3 text-xs font-mono bg-[#0f172a] text-slate-100 rounded-xl">${esc(gateReport)}</textarea>
@@ -1016,7 +1120,6 @@
         </div>`;
     }
 
-    // Admin Staff & PIN Management
     function openStaffModal(u) {
       if (!requireAdmin('managing staff')) return;
       document.getElementById('staffModalTitle').textContent = u ? 'Edit Staff / Reset PIN' : 'Add Staff Account';
