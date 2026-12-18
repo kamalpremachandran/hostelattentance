@@ -164,6 +164,42 @@
     </div>
   </div>
 
+  <!-- Staff Add / Reset PIN Modal -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
+        <h3 id="staffModalTitle" class="text-sm font-bold">Add Staff Account</h3>
+        <button type="button" onclick="closeModal('staffModal')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <form onsubmit="saveStaffUser(event)" class="p-4 space-y-3">
+        <input type="hidden" id="editStaffId" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Staff Name *</label>
+          <input id="staffNameInput" required placeholder="e.g. Warden 2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Role *</label>
+            <select id="staffRoleInput" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+              <option value="Admin">Admin</option>
+              <option value="Warden">Warden</option>
+              <option value="Security">Security</option>
+              <option value="Office">Office</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN (4–6 digits) *</label>
+            <input id="staffPinInput" required inputmode="numeric" minlength="4" maxlength="6" placeholder="e.g. 4444" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('staffModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bh-bg-accent text-white text-xs font-bold">Save Staff</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
@@ -280,6 +316,7 @@
         branding: JSON.parse(JSON.stringify(DEFAULT_BRANDING)),
         classDisplayMap: JSON.parse(JSON.stringify(CLASS_DISPLAY_MAP)),
         cloudEnabled: true,
+        carryOverEnabled: false,
         enabledCheckpoints: { cp_8am: true, cp_430pm: true, cp_445pm: true, cp_630pm: true, cp_night: true }
       }
     };
@@ -298,10 +335,12 @@
     let currentDate = todayISO();
     let activeTab = 'summary';
     let pushTimer = null, autoPullTimer = null, confirmCallback = null;
-    let modalMode = 'attendance'; // 'attendance' | 'gate'
+    let modalMode = 'attendance';
     let modalCpId = 'cp_445pm';
     let searchFilter = '', classFilter = 'ALL', dirClassFilter = 'ALL';
+    let gateClassFilter = 'ALL', gateReasonSelected = '';
     const collapsedClassesSet = new Set();
+    const collapsedDirClassesSet = new Set();
 
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -314,6 +353,7 @@
       return (state.settings && state.settings.classDisplayMap && state.settings.classDisplayMap[t]) || CLASS_DISPLAY_MAP[t] || t.toUpperCase();
     }
     function isPresentStatus(st) { return !!st && st !== 'Leave' && st !== 'Absent'; }
+    function isCarryOverEnabled() { return !!(state.settings && state.settings.carryOverEnabled); }
 
     function showToast(msg, type) {
       const c = document.getElementById('toast-container');
@@ -348,9 +388,11 @@
             const merged = Object.assign(clone(DEFAULT_BACKUP), p);
             merged.settings = Object.assign(clone(DEFAULT_BACKUP.settings), p.settings || {});
             merged.settings.classDisplayMap = Object.assign({}, CLASS_DISPLAY_MAP, merged.settings.classDisplayMap || {});
+            if (typeof merged.settings.carryOverEnabled !== 'boolean') merged.settings.carryOverEnabled = false;
             merged.customReports = p.customReports || {};
             merged.gate = Array.isArray(p.gate) ? p.gate : [];
             merged.classes = Array.isArray(p.classes) && p.classes.length ? p.classes : clone(DEFAULT_BACKUP.classes);
+            merged.users = Array.isArray(p.users) && p.users.length ? p.users : clone(DEFAULT_BACKUP.users);
             return merged;
           }
         }
@@ -387,8 +429,10 @@
         if (!remote || !Array.isArray(remote.students)) { setSyncStatus('ok', 'Firebase Empty'); return; }
         if (showMsg || (Date.parse(remote.updatedAt || 0) || 0) > (Date.parse(state.updatedAt || 0) || 0)) {
           state = Object.assign(clone(DEFAULT_BACKUP), remote);
+          state.settings = Object.assign(clone(DEFAULT_BACKUP.settings), remote.settings || {});
           state.customReports = remote.customReports || {};
           state.gate = Array.isArray(remote.gate) ? remote.gate : [];
+          state.users = Array.isArray(remote.users) && remote.users.length ? remote.users : clone(DEFAULT_BACKUP.users);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
           renderNav(); renderTab();
           if (showMsg) showToast('Pulled latest from Firebase!', 'success');
@@ -435,7 +479,7 @@
       const items = [{ id: 'summary', label: 'Summary' }]
         .concat(getEnabledCheckpoints().map(c => ({ id: c.id, label: c.short })))
         .concat([{ id: 'gate', label: 'Gate Out / Log' }]);
-      if (isAdmin()) items.push({ id: 'directory', label: 'Directory' }, { id: 'settings', label: '⚙️ Settings' }, { id: 'sync', label: 'Reports & Sync' });
+      if (isAdmin()) items.push({ id: 'directory', label: 'Directory' }, { id: 'settings', label: '⚙️ Settings & Staff' }, { id: 'sync', label: 'Reports & Sync' });
       if (!items.some(i => i.id === activeTab)) activeTab = 'summary';
       nav.innerHTML = items.map(i => `<button type="button" onclick="switchTab('${i.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === i.id ? 'bh-bg-accent text-white' : 'text-slate-300 hover:bg-white/10'}">${i.label}</button>`).join('');
     }
@@ -448,10 +492,31 @@
       return state.attendance[dateIso];
     }
 
+    // Optional Carry-over / Cascade to subsequent checkpoints
+    function cascadeFromCheckpoint(cpId) {
+      if (!isCarryOverEnabled()) return;
+      const dayAtt = ensureDateAtt(currentDate);
+      const startIdx = CHECKPOINTS.findIndex(c => c.id === cpId);
+      if (startIdx < 0) return;
+      const sourceMap = dayAtt[cpId] || {};
+      for (let i = startIdx + 1; i < CHECKPOINTS.length; i++) {
+        dayAtt[CHECKPOINTS[i].id] = clone(sourceMap);
+        delete state.customReports[`${currentDate}__${CHECKPOINTS[i].id}`];
+      }
+    }
+
+    function toggleCarryOverSwitch(checked) {
+      state.settings.carryOverEnabled = !!checked;
+      saveState(false);
+      showToast(checked ? 'Carry-over sync enabled' : 'Carry-over sync turned off', 'info');
+      renderTab();
+    }
+
     function setStatus(cpId, stId, st) {
       const att = ensureDateAtt(currentDate)[cpId];
       att[stId] = att[stId] === st ? '' : st;
       delete state.customReports[`${currentDate}__${cpId}`];
+      cascadeFromCheckpoint(cpId);
       saveState(false); renderTab();
     }
 
@@ -459,6 +524,7 @@
       const att = ensureDateAtt(currentDate)[cpId];
       state.students.filter(s => s.studentClass === cl).forEach(s => att[s.id] = st);
       delete state.customReports[`${currentDate}__${cpId}`];
+      cascadeFromCheckpoint(cpId);
       saveState(false); renderTab();
     }
 
@@ -466,7 +532,9 @@
       const att = ensureDateAtt(currentDate)[cpId];
       state.students.forEach(s => { if (!att[s.id]) att[s.id] = st; });
       delete state.customReports[`${currentDate}__${cpId}`];
+      cascadeFromCheckpoint(cpId);
       saveState(false); renderTab();
+      showToast(`Filled all unmarked → ${st}`, 'success');
     }
 
     function resetCheckpoint(cpId) {
@@ -483,13 +551,24 @@
     function getGateForDate() { return (state.gate || []).filter(g => g.date === currentDate); }
     function getActiveGateOutForDate() { return getGateForDate().filter(g => g.status === 'OUT'); }
 
+    function selectGateReason(reason) {
+      gateReasonSelected = (gateReasonSelected === reason) ? '' : reason;
+      renderTab();
+    }
+
     function markGateOut() {
       const stId = document.getElementById('gateStudentSelect')?.value;
-      const reason = (document.getElementById('gateReasonInput')?.value || 'Outside / Errand').trim();
+      const otherReason = (document.getElementById('gateOtherReasonInput')?.value || '').trim();
       const expectedReturn = (document.getElementById('gateReturnInput')?.value || 'Temp (Same Day)').trim();
-      if (!stId) return;
+      if (!stId) { showToast('Please select a student', 'error'); return; }
       const st = state.students.find(s => s.id === stId);
       if (!st) return;
+
+      const reasonParts = [];
+      if (gateReasonSelected) reasonParts.push(gateReasonSelected);
+      if (otherReason) reasonParts.push(otherReason);
+      const finalReason = reasonParts.join(' — ') || 'Unspecified';
+
       const now = new Date();
       const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       state.gate.unshift({
@@ -498,12 +577,13 @@
         studentId: st.id,
         studentName: st.name,
         studentClass: st.studentClass,
-        reason: reason || 'Outside / Errand',
+        reason: finalReason,
         expectedReturn: expectedReturn || 'Temp (Same Day)',
         outTime: timeStr,
         inTime: '',
         status: 'OUT'
       });
+      gateReasonSelected = '';
       saveState(false); renderTab(); showToast(`${st.name} marked Gate OUT`, 'success');
     }
 
@@ -522,7 +602,7 @@
       saveState(false); renderTab();
     }
 
-    // Attendance WhatsApp Report: Header + Total Present + Class-wise (Present names) + Leave Report
+    // Attendance WhatsApp Report
     function generateWaReport(cpId) {
       const cp = CHECKPOINTS.find(c => c.id === cpId) || CHECKPOINTS[2];
       const att = (state.attendance[currentDate] && state.attendance[currentDate][cp.id]) || {};
@@ -567,11 +647,11 @@
       const inLogs = logs.filter(g => g.status === 'IN');
 
       const outSection = outLogs.length
-        ? outLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Outside'}\n   • Out: ${g.outTime || '-'} | Return: ${g.expectedReturn || 'Temp (Same Day)'}`).join('\n\n')
+        ? outLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Unspecified'}\n   • Out: ${g.outTime || '-'} | Return: ${g.expectedReturn || 'Temp (Same Day)'}`).join('\n\n')
         : 'None';
 
       const inSection = inLogs.length
-        ? inLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Outside'}\n   • Out: ${g.outTime || '-'} → Returned: ${g.inTime || '-'}`).join('\n\n')
+        ? inLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Unspecified'}\n   • Out: ${g.outTime || '-'} → Returned: ${g.inTime || '-'}`).join('\n\n')
         : 'None';
 
       return `*🚪 Bright Hostel — Gate Log*\n📅 Date: ${fmtDate(currentDate)}\n*Currently OUT: ${outLogs.length} | Returned (IN): ${inLogs.length}*\n\n*🟠 Currently OUT*\n${outSection}\n\n*🟢 Returned (IN)*\n${inSection}\n\n━━━━━━━━━━━━━━━━━━\n*Note:* Temp exits are tracked for same-day return unless marked Leave.`;
@@ -619,6 +699,16 @@
       renderTab();
     }
 
+    function toggleDirClassAccordion(cl) {
+      if (collapsedDirClassesSet.has(cl)) collapsedDirClassesSet.delete(cl);
+      else collapsedDirClassesSet.add(cl);
+      renderTab();
+    }
+    function setAllDirAccordions(collapse) {
+      state.classes.forEach(cl => { if (collapse) collapsedDirClassesSet.add(cl); else collapsedDirClassesSet.delete(cl); });
+      renderTab();
+    }
+
     function getStatusBtnClass(st, active) {
       if (!active) return 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
       if (st === 'Leave') return 'bg-yellow-400 text-slate-900 border-yellow-600';
@@ -629,17 +719,19 @@
     }
 
     function renderSummary() {
-      const gateOut = getActiveGateOutForDate();
+      const gateLogs = getGateForDate();
+      const gateOut = gateLogs.filter(g => g.status === 'OUT').length;
+      const gateIn = gateLogs.filter(g => g.status === 'IN').length;
       return `
         <div class="space-y-4">
           <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
-            <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${state.students.length} Students • Gate OUT: ${gateOut.length} • ${currentUser?.name} (${currentUser?.role})</p></div>
+            <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${state.students.length} Students • ${currentUser?.name} (${currentUser?.role})</p></div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="switchTab('gate')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20">🚶 Gate Out</button>
               <button type="button" onclick="openWaPreview('cp_445pm')" class="px-4 py-2 rounded-xl bg-white bh-text-primary text-xs font-extrabold">📲 WhatsApp Report</button>
             </div>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             ${getEnabledCheckpoints().map(c => {
               const a = (state.attendance[currentDate] && state.attendance[currentDate][c.id]) || {};
               const cnt = Object.values(a).filter(v => isPresentStatus(v)).length;
@@ -652,6 +744,18 @@
                 </div>
               </div>`;
             }).join('')}
+            <!-- Gate OUT Summary Card -->
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-amber-900">🚪 Gate OUT Summary</div>
+                <div class="text-2xl font-extrabold text-amber-700 mt-1">${gateOut} <span class="text-xs font-semibold text-amber-800">OUT</span></div>
+                <div class="text-[11px] font-semibold text-emerald-700 mt-0.5">Returned (IN): ${gateIn}</div>
+              </div>
+              <div class="flex gap-1.5 mt-3">
+                <button type="button" onclick="switchTab('gate')" class="flex-1 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Open Log</button>
+                <button type="button" onclick="openGateWaPreview()" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WA</button>
+              </div>
+            </div>
           </div>
         </div>`;
     }
@@ -659,7 +763,6 @@
     function renderCheckpoint(cpId) {
       const cp = CHECKPOINTS.find(c => c.id === cpId);
       const att = ensureDateAtt(currentDate)[cpId];
-      const defaultMark = cp.statuses[0];
       const reportKey = `${currentDate}__${cpId}`;
       const reportVal = state.customReports[reportKey] !== undefined ? state.customReports[reportKey] : generateWaReport(cpId);
       const classes = classFilter === 'ALL' ? state.classes : [classFilter];
@@ -680,9 +783,9 @@
 
         return `<div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
           <div onclick="toggleClassAccordion('${cpId}','${safeCl}')" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/70 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
-            <strong class="text-sm font-extrabold bh-text-primary">${collapsed ? '▶️' : '▼'} ${esc(formatClassName(cl))} (${presentCnt}/${sts.length})</strong>
+            <strong class="text-sm font-extrabold bh-text-primary">${collapsed ? '▶' : '▼'} ${esc(formatClassName(cl))} (${presentCnt}/${sts.length})</strong>
             <div class="flex gap-1.5" onclick="event.stopPropagation()">
-              <button type="button" onclick="markClassAll('${cpId}','${safeCl}','${defaultMark}')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 text-[11px] font-bold">All ${defaultMark}</button>
+              <button type="button" onclick="markClassAll('${cpId}','${safeCl}','Present')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 text-[11px] font-bold">All Present</button>
               <button type="button" onclick="markClassAll('${cpId}','${safeCl}','Leave')" class="px-2.5 py-1 rounded-lg bg-white border border-yellow-400 text-yellow-900 text-[11px] font-bold">All Leave</button>
             </div>
           </div>
@@ -695,7 +798,11 @@
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-base font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</h2>
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 cursor-pointer">
+                  <span>Auto Carry-Over</span>
+                  <span class="bh-switch"><input type="checkbox" ${isCarryOverEnabled()?'checked':''} onchange="toggleCarryOverSwitch(this.checked)" /><span class="bh-slider"></span></span>
+                </label>
                 <button type="button" onclick="openWaPreview('${cpId}')" class="px-3 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">📲 WA Modal</button>
                 ${isAdmin() ? `<button type="button" onclick="resetCheckpoint('${cpId}')" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">↺ Reset Checkpoint</button>` : ''}
               </div>
@@ -706,8 +813,9 @@
                 ${['ALL'].concat(state.classes).map(cl => `<option value="${esc(cl)}" ${classFilter===cl?'selected':''}>${cl==='ALL'?'All Classes':esc(formatClassName(cl))}</option>`).join('')}
               </select>
               <button type="button" onclick="setAllAccordions('${cpId}',false)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▼ Expand</button>
-              <button type="button" onclick="setAllAccordions('${cpId}',true)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▶️ Collapse</button>
-              <button type="button" onclick="markAllUnmarked('${cpId}','${defaultMark}')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Fill → ${defaultMark}</button>
+              <button type="button" onclick="setAllAccordions('${cpId}',true)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▶ Collapse</button>
+              <button type="button" onclick="markAllUnmarked('${cpId}','Present')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Fill Unmarked → Present</button>
+              <button type="button" onclick="markAllUnmarked('${cpId}','Leave')" class="px-3 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-500 text-slate-900 text-xs font-bold">Fill Unmarked → Leave</button>
             </div>
           </div>
           <div class="space-y-3">${blocks}</div>
@@ -730,6 +838,11 @@
       const logs = getGateForDate();
       const outLogs = logs.filter(g => g.status === 'OUT');
       const gateReport = generateGateWaReport();
+      const filteredStudents = gateClassFilter === 'ALL'
+        ? state.students
+        : state.students.filter(s => s.studentClass === gateClassFilter);
+      const presetReasons = ['Playground', 'Canteen', 'Study'];
+
       return `
         <div class="space-y-4">
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
@@ -740,11 +853,27 @@
                 <button type="button" onclick="openGateWaPreview()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📲 Gate WhatsApp</button>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-              <select id="gateStudentSelect" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
-                ${state.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatClassName(s.studentClass))})</option>`).join('')}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select onchange="gateClassFilter=this.value;renderTab();" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
+                ${['ALL'].concat(state.classes).map(cl => `<option value="${esc(cl)}" ${gateClassFilter===cl?'selected':''}>${cl==='ALL'?'All Classes':esc(formatClassName(cl))}</option>`).join('')}
               </select>
-              <input id="gateReasonInput" placeholder="Reason (e.g. Shop, Medical)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <select id="gateStudentSelect" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
+                ${filteredStudents.length
+                  ? filteredStudents.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatClassName(s.studentClass))})</option>`).join('')
+                  : '<option value="">No students in selected class</option>'}
+              </select>
+            </div>
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold uppercase text-slate-500">Reason (Optional — tap preset or type Other)</div>
+              <div class="flex flex-wrap gap-2">
+                ${presetReasons.map(r => `
+                  <button type="button" onclick="selectGateReason('${r}')"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition ${gateReasonSelected===r ? 'bg-amber-600 text-white border-amber-600' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'}">${r}</button>
+                `).join('')}
+                <input id="gateOtherReasonInput" placeholder="Other reason (optional)" class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-300 rounded-lg" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input id="gateReturnInput" value="Temp (Same Day)" placeholder="Expected Return" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
               <button type="button" onclick="markGateOut()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">🚶 Mark Gate OUT</button>
             </div>
@@ -756,7 +885,7 @@
                 <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div class="text-sm font-bold">${esc(g.studentName)} <span class="text-xs font-semibold text-slate-500">(${esc(formatClassName(g.studentClass))})</span></div>
-                    <div class="text-xs text-slate-500">${esc(g.reason || 'Outside')} • Return: ${esc(g.expectedReturn || 'Temp (Same Day)')} • OUT: ${esc(g.outTime || '-')}${g.inTime ? ` • IN: ${esc(g.inTime)}` : ''}</div>
+                    <div class="text-xs text-slate-500">${esc(g.reason || 'Unspecified')} • Return: ${esc(g.expectedReturn || 'Temp (Same Day)')} • OUT: ${esc(g.outTime || '-')}${g.inTime ? ` • IN: ${esc(g.inTime)}` : ''}</div>
                   </div>
                   <div class="flex items-center gap-2">
                     ${g.status === 'OUT'
@@ -842,12 +971,14 @@
       const classes = dirClassFilter === 'ALL' ? state.classes : [dirClassFilter];
       const sections = classes.map(cl => {
         const sts = state.students.filter(s => s.studentClass === cl);
+        const collapsed = collapsedDirClassesSet.has(cl);
+        const safeCl = cl.replace(/'/g, "\\'");
         return `
           <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-            <div class="px-3.5 py-2.5 bg-slate-100 flex items-center justify-between">
-              <strong class="text-sm font-extrabold bh-text-primary">${esc(formatClassName(cl))} (${sts.length})</strong>
+            <div onclick="toggleDirClassAccordion('${safeCl}')" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/70 flex items-center justify-between cursor-pointer">
+              <strong class="text-sm font-extrabold bh-text-primary">${collapsed ? '▶' : '▼'} ${esc(formatClassName(cl))} (${sts.length})</strong>
             </div>
-            <div class="divide-y divide-slate-100 bg-white">
+            <div class="${collapsed ? 'hidden' : ''} divide-y divide-slate-100 bg-white">
               ${sts.length ? sts.map(s => `
                 <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
                   <div>
@@ -875,6 +1006,8 @@
               <select onchange="dirClassFilter=this.value;renderTab();" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
                 ${['ALL'].concat(state.classes).map(cl => `<option value="${esc(cl)}" ${dirClassFilter===cl?'selected':''}>${cl==='ALL'?'All Classes':esc(formatClassName(cl))}</option>`).join('')}
               </select>
+              <button type="button" onclick="setAllDirAccordions(false)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▼ Expand All</button>
+              <button type="button" onclick="setAllDirAccordions(true)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▶ Collapse All</button>
               <button type="button" onclick="openClassModal()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">+ Add Class</button>
               <button type="button" onclick="openStudentModal(null)" class="px-3 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">+ Add Student</button>
             </div>
@@ -883,12 +1016,82 @@
         </div>`;
     }
 
+    // Admin Staff & PIN Management
+    function openStaffModal(u) {
+      if (!requireAdmin('managing staff')) return;
+      document.getElementById('staffModalTitle').textContent = u ? 'Edit Staff / Reset PIN' : 'Add Staff Account';
+      document.getElementById('editStaffId').value = u ? u.id : '';
+      document.getElementById('staffNameInput').value = u ? u.name : '';
+      document.getElementById('staffRoleInput').value = u ? u.role : 'Warden';
+      document.getElementById('staffPinInput').value = u ? u.pin : '';
+      openModal('staffModal');
+    }
+
+    function saveStaffUser(e) {
+      e.preventDefault();
+      if (!requireAdmin('saving staff')) return;
+      const id = document.getElementById('editStaffId').value;
+      const rec = {
+        id: id || ('u_' + Date.now()),
+        name: document.getElementById('staffNameInput').value.trim(),
+        role: document.getElementById('staffRoleInput').value,
+        pin: document.getElementById('staffPinInput').value.trim()
+      };
+      if (id) state.users = state.users.map(u => u.id === id ? Object.assign({}, u, rec) : u);
+      else state.users.push(rec);
+      saveState(false); closeModal('staffModal'); renderTab(); showToast('Staff account saved', 'success');
+    }
+
+    function deleteStaffUser(userId) {
+      if (!requireAdmin('deleting staff')) return;
+      if (currentUser && currentUser.id === userId) { showToast('Cannot delete currently logged-in account', 'error'); return; }
+      const u = state.users.find(x => x.id === userId);
+      openConfirm('Delete Staff Account', `Remove ${u?.name || 'this user'}?`, () => {
+        state.users = state.users.filter(x => x.id !== userId);
+        saveState(false); renderTab(); showToast('Staff removed', 'success');
+      });
+    }
+
     function renderSettings() {
       const en = state.settings.enabledCheckpoints || {};
-      return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="text-base font-extrabold bh-text-primary">Checkpoints &amp; Auto-Sync</h2>
-        ${CHECKPOINTS.map(c => `<label class="flex items-center justify-between py-2 border-b border-slate-100"><span class="text-sm font-semibold">${c.label}</span><span class="bh-switch"><input type="checkbox" ${en[c.id]!==false?'checked':''} onchange="state.settings.enabledCheckpoints['${c.id}']=this.checked;saveState(false);renderNav();" /><span class="bh-slider"></span></span></label>`).join('')}
-      </div>`;
+      return `
+        <div class="space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <h2 class="text-base font-extrabold bh-text-primary">Checkpoints &amp; Auto Carry-Over</h2>
+            <label class="flex items-center justify-between py-2 border-b border-slate-100 bg-sky-50 px-3 rounded-xl">
+              <div>
+                <div class="text-sm font-bold text-slate-900">Auto Carry-Over / Cascade Sync</div>
+                <div class="text-[11px] text-slate-500">Copy changes from one checkpoint to all later checkpoints on the same day.</div>
+              </div>
+              <span class="bh-switch"><input type="checkbox" ${isCarryOverEnabled()?'checked':''} onchange="toggleCarryOverSwitch(this.checked)" /><span class="bh-slider"></span></span>
+            </label>
+            ${CHECKPOINTS.map(c => `<label class="flex items-center justify-between py-2 border-b border-slate-100"><span class="text-sm font-semibold">${c.label}</span><span class="bh-switch"><input type="checkbox" ${en[c.id]!==false?'checked':''} onchange="state.settings.enabledCheckpoints['${c.id}']=this.checked;saveState(false);renderNav();" /><span class="bh-slider"></span></span></label>`).join('')}
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold bh-text-primary">Staff Accounts &amp; PIN Management</h2>
+                <p class="text-xs text-slate-500">Add new staff, change roles, or reset PINs.</p>
+              </div>
+              <button type="button" onclick="openStaffModal(null)" class="px-3 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">+ Add Staff</button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${state.users.map(u => `
+                <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="text-sm font-bold">${esc(u.name)} <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(u.role)}</span></div>
+                    <div class="text-xs text-slate-500 font-mono">PIN: ${esc(u.pin)}</div>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" onclick='openStaffModal(${JSON.stringify(u)})' class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">Edit / Reset PIN</button>
+                    ${currentUser && currentUser.id !== u.id ? `<button type="button" onclick="deleteStaffUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>`;
     }
 
     function renderSync() {
