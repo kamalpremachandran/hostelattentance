@@ -153,7 +153,7 @@
           <input id="newClassKey" required placeholder="e.g. 6th Std or 11 BIO" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Label (Optional)</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Label (WhatsApp Bold)</label>
           <input id="newClassLabel" placeholder="e.g. CLASS 6" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
         </div>
         <div class="flex gap-2 pt-2">
@@ -188,7 +188,7 @@
       primaryColor: "#072a4f",
       accentColor: "#0284c7",
       bgColor: "#eef2f7",
-      reportHeader: "*🙋‍♂️  Bright Hostel Boys Attendance*",
+      reportHeader: "*🙋‍♂️ Bright Hostel  — Boys Attendance*",
       reportFooter: ""
     };
 
@@ -285,11 +285,11 @@
     };
 
     const CHECKPOINTS = [
-      { id: 'cp_8am',   short: 'Morning Departure',   label: 'Morning Departure',   statuses: ['Present', 'School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
-      { id: 'cp_430pm', short: 'School Bus Boarding', label: 'School Bus Boarding', statuses: ['Boarded', 'Present', 'Eduvila', 'Leave'] },
-      { id: 'cp_445pm', short: 'Hostel Entry',        label: 'Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
-      { id: 'cp_630pm', short: 'Evening Study',       label: 'Evening Study Hall',  statuses: ['Present', 'Study Hall', 'School', 'Leave'] },
-      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Roll Call',     statuses: ['Present', 'Leave'] }
+      { id: 'cp_8am',   short: 'Morning Departure',   label: '8:00 AM Morning Departure',   statuses: ['Present', 'School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
+      { id: 'cp_430pm', short: 'School Bus Boarding', label: '4:30 PM School Bus Boarding', statuses: ['Boarded', 'Present', 'Eduvila', 'Leave'] },
+      { id: 'cp_445pm', short: 'Hostel Entry',        label: '5:00 PM Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
+      { id: 'cp_630pm', short: 'Evening Study',       label: '6:30 PM Evening Study Hall',  statuses: ['Present', 'Study Hall', 'School', 'Leave'] },
+      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Roll Call',             statuses: ['Present', 'Leave'] }
     ];
 
     const ADMIN_ONLY_TABS = ['directory', 'settings', 'sync'];
@@ -297,7 +297,9 @@
     let currentUser = null;
     let currentDate = todayISO();
     let activeTab = 'summary';
-    let pushTimer = null, autoPullTimer = null, confirmCallback = null, modalCpId = 'cp_8am';
+    let pushTimer = null, autoPullTimer = null, confirmCallback = null;
+    let modalMode = 'attendance'; // 'attendance' | 'gate'
+    let modalCpId = 'cp_445pm';
     let searchFilter = '', classFilter = 'ALL', dirClassFilter = 'ALL';
     const collapsedClassesSet = new Set();
 
@@ -307,11 +309,11 @@
     function fmtDate(iso) { const [y,m,d] = (iso || '').split('-'); return d ? `${d}/${m}/${y}` : iso; }
     function isAdmin() { return !!(currentUser && String(currentUser.role).toLowerCase() === 'admin'); }
     function requireAdmin(msg) { if (!isAdmin()) { showToast('Admin access required for ' + msg, 'error'); return false; } return true; }
-    function formatClassName(raw) { const t = String(raw || '').trim(); return (state.settings && state.settings.classDisplayMap && state.settings.classDisplayMap[t]) || CLASS_DISPLAY_MAP[t] || t.toUpperCase(); }
-
-    function isPresentStatus(st) {
-      return !!st && st !== 'Leave' && st !== 'Absent';
+    function formatClassName(raw) {
+      const t = String(raw || '').trim();
+      return (state.settings && state.settings.classDisplayMap && state.settings.classDisplayMap[t]) || CLASS_DISPLAY_MAP[t] || t.toUpperCase();
     }
+    function isPresentStatus(st) { return !!st && st !== 'Leave' && st !== 'Absent'; }
 
     function showToast(msg, type) {
       const c = document.getElementById('toast-container');
@@ -345,6 +347,7 @@
           if (p && Array.isArray(p.students) && p.students.length) {
             const merged = Object.assign(clone(DEFAULT_BACKUP), p);
             merged.settings = Object.assign(clone(DEFAULT_BACKUP.settings), p.settings || {});
+            merged.settings.classDisplayMap = Object.assign({}, CLASS_DISPLAY_MAP, merged.settings.classDisplayMap || {});
             merged.customReports = p.customReports || {};
             merged.gate = Array.isArray(p.gate) ? p.gate : [];
             merged.classes = Array.isArray(p.classes) && p.classes.length ? p.classes : clone(DEFAULT_BACKUP.classes);
@@ -477,13 +480,13 @@
     }
 
     // Gate Out / In Log
-    function getActiveGateOutForDate() {
-      return (state.gate || []).filter(g => g.date === currentDate && g.status === 'OUT');
-    }
+    function getGateForDate() { return (state.gate || []).filter(g => g.date === currentDate); }
+    function getActiveGateOutForDate() { return getGateForDate().filter(g => g.status === 'OUT'); }
 
     function markGateOut() {
       const stId = document.getElementById('gateStudentSelect')?.value;
       const reason = (document.getElementById('gateReasonInput')?.value || 'Outside / Errand').trim();
+      const expectedReturn = (document.getElementById('gateReturnInput')?.value || 'Temp (Same Day)').trim();
       if (!stId) return;
       const st = state.students.find(s => s.id === stId);
       if (!st) return;
@@ -495,7 +498,8 @@
         studentId: st.id,
         studentName: st.name,
         studentClass: st.studentClass,
-        reason: reason || 'Outside',
+        reason: reason || 'Outside / Errand',
+        expectedReturn: expectedReturn || 'Temp (Same Day)',
         outTime: timeStr,
         inTime: '',
         status: 'OUT'
@@ -518,16 +522,17 @@
       saveState(false); renderTab();
     }
 
-    // WhatsApp Report: Header + Total Present + Class-wise (X/Y + Present names) + Leave list at the end
+    // Attendance WhatsApp Report: Header + Total Present + Class-wise (Present names) + Leave Report
     function generateWaReport(cpId) {
-      const cp = CHECKPOINTS.find(c => c.id === cpId);
-      const att = (state.attendance[currentDate] && state.attendance[currentDate][cpId]) || {};
+      const cp = CHECKPOINTS.find(c => c.id === cpId) || CHECKPOINTS[2];
+      const att = (state.attendance[currentDate] && state.attendance[currentDate][cp.id]) || {};
       const hdr = (state.settings?.branding?.reportHeader || DEFAULT_BRANDING.reportHeader).trim();
       const ftr = (state.settings?.branding?.reportFooter || '').trim();
 
       let totalPresent = 0;
-      const allLeaves = [];
-      const classSections = [];
+      let totalLeave = 0;
+      const classBlocks = [];
+      const leaveByClass = [];
 
       const orderedClasses = Array.from(new Set(state.classes.concat(state.students.map(s => s.studentClass).filter(Boolean))));
       orderedClasses.forEach(cl => {
@@ -536,29 +541,44 @@
         const presentStudents = sts.filter(s => isPresentStatus(att[s.id]));
         const leaveStudents = sts.filter(s => att[s.id] === 'Leave' || att[s.id] === 'Absent');
         totalPresent += presentStudents.length;
+        totalLeave += leaveStudents.length;
 
-        leaveStudents.forEach(s => {
-          allLeaves.push(`• ${s.name} (${formatClassName(cl)})`);
-        });
+        const boldClass = `*${formatClassName(cl)}*`;
+        const presentLines = presentStudents.map((s, idx) => `🟢 ${idx + 1}. ${s.name}`).join('\n');
+        classBlocks.push(`${boldClass} — ${presentStudents.length}/${sts.length} | 🟢${presentLines ? `\n${presentLines}` : ''}`);
 
-        const namesText = presentStudents.length
-          ? presentStudents.map((s, idx) => `${idx + 1}. ${s.name}`).join(', ')
-          : 'None';
-
-        classSections.push(`*${formatClassName(cl)}* (${presentStudents.length}/${sts.length})\n${namesText}`);
+        if (leaveStudents.length) {
+          const leaveLines = leaveStudents.map((s, idx) => `🟡 ${idx + 1}. ${s.name} (${att[s.id]})`).join('\n');
+          leaveByClass.push(`${boldClass}\n${leaveLines}`);
+        }
       });
 
-      const gateOut = getActiveGateOutForDate();
-      const gateSection = gateOut.length
-        ? `\n\n*🚶 Gate OUT (${gateOut.length}):*\n` + gateOut.map(g => `• ${g.studentName} (${formatClassName(g.studentClass)}) — ${g.reason} [${g.outTime}]`).join('\n')
-        : '';
+      const leaveSection = leaveByClass.length
+        ? `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - ${totalLeave}/${state.students.length}\n\n${leaveByClass.join('\n\n')}`
+        : `\n\n━━━━━━━━━━━━━━━━━━\n\n*Leave Report*\nTotal - 0/${state.students.length}`;
 
-      const leaveSection = `\n\n*🟡 Leave Report (${allLeaves.length}):*\n` + (allLeaves.length ? allLeaves.join('\n') : 'None');
+      return `${hdr}\n📅 Date: ${fmtDate(currentDate)} | ⏰ ${cp.label}\n*Total Present - ${totalPresent}/${state.students.length}*\n\n${classBlocks.join('\n\n')}${leaveSection}${ftr ? `\n\n${ftr}` : ''}`;
+    }
 
-      return `${hdr}\n📅 ${fmtDate(currentDate)} | ${cp.label}\n*Present: ${totalPresent}/${state.students.length}*\n\n${classSections.join('\n\n')}${gateSection}${leaveSection}${ftr ? `\n\n${ftr}` : ''}`;
+    // Gate OUT / IN WhatsApp Report
+    function generateGateWaReport() {
+      const logs = getGateForDate();
+      const outLogs = logs.filter(g => g.status === 'OUT');
+      const inLogs = logs.filter(g => g.status === 'IN');
+
+      const outSection = outLogs.length
+        ? outLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Outside'}\n   • Out: ${g.outTime || '-'} | Return: ${g.expectedReturn || 'Temp (Same Day)'}`).join('\n\n')
+        : 'None';
+
+      const inSection = inLogs.length
+        ? inLogs.map((g, idx) => `${idx + 1}. *${g.studentName}* (*${formatClassName(g.studentClass)}*)\n   • Reason: ${g.reason || 'Outside'}\n   • Out: ${g.outTime || '-'} → Returned: ${g.inTime || '-'}`).join('\n\n')
+        : 'None';
+
+      return `*🚪 Bright Hostel — Gate Log*\n📅 Date: ${fmtDate(currentDate)}\n*Currently OUT: ${outLogs.length} | Returned (IN): ${inLogs.length}*\n\n*🟠 Currently OUT*\n${outSection}\n\n*🟢 Returned (IN)*\n${inSection}\n\n━━━━━━━━━━━━━━━━━━\n*Note:* Temp exits are tracked for same-day return unless marked Leave.`;
     }
 
     function openWaPreview(cpId) {
+      modalMode = 'attendance';
       modalCpId = cpId;
       const key = `${currentDate}__${cpId}`;
       document.getElementById('waModalTitle').textContent = `WhatsApp Report — ${fmtDate(currentDate)}`;
@@ -569,8 +589,18 @@
       openModal('waModal');
     }
 
+    function openGateWaPreview() {
+      modalMode = 'gate';
+      document.getElementById('waModalTitle').textContent = `Gate OUT / IN Report — ${fmtDate(currentDate)}`;
+      const ta = document.getElementById('waModalTextarea');
+      ta.value = generateGateWaReport();
+      ta.readOnly = true;
+      document.getElementById('waRegenBtn').classList.add('hidden');
+      openModal('waModal');
+    }
+
     function regenerateModalReport() {
-      if (!requireAdmin('regenerating report')) return;
+      if (modalMode !== 'attendance' || !requireAdmin('regenerating report')) return;
       delete state.customReports[`${currentDate}__${modalCpId}`];
       document.getElementById('waModalTextarea').value = generateWaReport(modalCpId);
       saveState(true);
@@ -604,9 +634,9 @@
         <div class="space-y-4">
           <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
             <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${state.students.length} Students • Gate OUT: ${gateOut.length} • ${currentUser?.name} (${currentUser?.role})</p></div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               <button type="button" onclick="switchTab('gate')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20">🚶 Gate Out</button>
-              <button type="button" onclick="openWaPreview('cp_8am')" class="px-4 py-2 rounded-xl bg-white bh-text-primary text-xs font-extrabold">📲 WhatsApp Report</button>
+              <button type="button" onclick="openWaPreview('cp_445pm')" class="px-4 py-2 rounded-xl bg-white bh-text-primary text-xs font-extrabold">📲 WhatsApp Report</button>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -690,27 +720,32 @@
                 <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('inlineWA').value),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
               </div>
             </div>
-            <textarea id="inlineWA" ${isAdmin() ? `oninput="state.customReports['${reportKey}']=this.value;localStorage.setItem(STORAGE_KEY,JSON.stringify(state))"` : 'readonly'} rows="12"
+            <textarea id="inlineWA" ${isAdmin() ? `oninput="state.customReports['${reportKey}']=this.value;localStorage.setItem(STORAGE_KEY,JSON.stringify(state))"` : 'readonly'} rows="14"
               class="w-full p-3 text-xs font-mono bg-[#0f172a] text-slate-100 rounded-xl">${esc(reportVal)}</textarea>
           </div>
         </div>`;
     }
 
     function renderGate() {
-      const logs = (state.gate || []).filter(g => g.date === currentDate);
+      const logs = getGateForDate();
       const outLogs = logs.filter(g => g.status === 'OUT');
+      const gateReport = generateGateWaReport();
       return `
         <div class="space-y-4">
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-base font-extrabold bh-text-primary">Gate Out / Errand Log — ${fmtDate(currentDate)}</h2>
-              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Currently OUT: ${outLogs.length}</span>
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Currently OUT: ${outLogs.length}</span>
+                <button type="button" onclick="openGateWaPreview()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">📲 Gate WhatsApp</button>
+              </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
               <select id="gateStudentSelect" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
                 ${state.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatClassName(s.studentClass))})</option>`).join('')}
               </select>
-              <input id="gateReasonInput" placeholder="Reason (e.g. Shop, Hospital, Errand)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="gateReasonInput" placeholder="Reason (e.g. Shop, Medical)" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="gateReturnInput" value="Temp (Same Day)" placeholder="Expected Return" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
               <button type="button" onclick="markGateOut()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">🚶 Mark Gate OUT</button>
             </div>
           </div>
@@ -721,7 +756,7 @@
                 <div class="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div class="text-sm font-bold">${esc(g.studentName)} <span class="text-xs font-semibold text-slate-500">(${esc(formatClassName(g.studentClass))})</span></div>
-                    <div class="text-xs text-slate-500">${esc(g.reason || 'Outside')} • OUT: ${esc(g.outTime || '-')}${g.inTime ? ` • IN: ${esc(g.inTime)}` : ''}</div>
+                    <div class="text-xs text-slate-500">${esc(g.reason || 'Outside')} • Return: ${esc(g.expectedReturn || 'Temp (Same Day)')} • OUT: ${esc(g.outTime || '-')}${g.inTime ? ` • IN: ${esc(g.inTime)}` : ''}</div>
                   </div>
                   <div class="flex items-center gap-2">
                     ${g.status === 'OUT'
@@ -732,6 +767,16 @@
                 </div>
               `).join('') : '<div class="py-4 text-xs text-slate-500">No gate entries for this date.</div>'}
             </div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold bh-text-primary">Gate WhatsApp Template Preview</h3>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="copyTextFallback(document.getElementById('inlineGateWA').value,'Gate report copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
+                <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('inlineGateWA').value),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
+              </div>
+            </div>
+            <textarea id="inlineGateWA" readonly rows="10" class="w-full p-3 text-xs font-mono bg-[#0f172a] text-slate-100 rounded-xl">${esc(gateReport)}</textarea>
           </div>
         </div>`;
     }
