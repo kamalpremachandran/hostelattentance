@@ -33,12 +33,18 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-bottom { padding-bottom: max(2.5rem, env(safe-area-inset-bottom)); }
+    .bh-switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
+    .bh-switch input { opacity: 0; width: 0; height: 0; }
+    .bh-slider { position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1; transition: 0.2s; border-radius: 9999px; }
+    .bh-slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: #fff; transition: 0.2s; border-radius: 9999px; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+    .bh-switch input:checked + .bh-slider { background-color: #15803d; }
+    .bh-switch input:checked + .bh-slider:before { transform: translateX(22px); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none px-4 w-full max-w-sm"></div>
 
-  <!-- Login Screen -->
+  <!-- Login -->
   <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4"
        style="background: linear-gradient(135deg, var(--bh-primary-dark) 0%, var(--bh-primary) 55%, var(--bh-accent) 100%);">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 sm:p-7 text-center border border-white/10">
@@ -89,6 +95,62 @@
 
   <main id="appMain" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 safe-bottom"></main>
 
+  <!-- WhatsApp Modal -->
+  <div id="waModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
+        <h3 id="waModalTitle" class="text-sm font-bold">Report Preview</h3>
+        <button type="button" onclick="closeModal('waModal')" class="px-2 py-1 rounded-lg hover:bg-white/15 text-xs font-bold">✕ Close</button>
+      </div>
+      <div class="p-4 flex-1 overflow-y-auto space-y-2">
+        <textarea id="waModalTextarea" rows="16"
+          class="w-full p-3 text-xs sm:text-sm font-mono bg-[#0f172a] text-slate-100 rounded-xl border border-slate-700 leading-relaxed"></textarea>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2">
+        <button type="button" onclick="copyModalReport()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📋 Copy Report</button>
+        <button type="button" onclick="shareModalReport()" class="flex-1 py-2.5 px-3 rounded-xl bh-bg-accent text-white text-xs font-bold">📲 Share to WhatsApp</button>
+        <button type="button" id="waRegenBtn" onclick="regenerateModalReport()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 bh-text-primary border border-slate-300 text-xs font-bold">↺ Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Modal -->
+  <div id="studentModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
+        <h3 id="studentModalTitle" class="text-sm font-bold">Add Student</h3>
+        <button type="button" onclick="closeModal('studentModal')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <form onsubmit="saveStudent(event)" class="p-4 space-y-3">
+        <input type="hidden" id="editStudentId" />
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1">Student Name *</label><input id="stName" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Class *</label><select id="stClass" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></select></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">SL No</label><input id="stSlNo" type="number" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Block</label><input id="stBlock" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Room No</label><input id="stRoom" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeModal('studentModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bh-bg-accent text-white text-xs font-bold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
+      <div><h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Confirm Action</h3><p id="confirmMessage" class="text-xs text-slate-600 mt-1"></p></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeModal('confirmModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'bh_v11_rbac_state_';
     const FIREBASE_DB_URL = 'https://bright-hostel-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -98,14 +160,22 @@
       appName: "Bright Hostel Boys Attendance",
       subtitle: "Attendance, Gate Log & Firebase Sync",
       logoText: "B•H",
+      logoUrl: "",
       primaryColor: "#072a4f",
       accentColor: "#0284c7",
       bgColor: "#eef2f7",
-      reportHeader: "*🙋‍♂️  Bright Hostel Boys Attendance*"
+      reportHeader: "*🙋‍♂️  Bright Hostel Boys Attendance*",
+      reportFooter: ""
+    };
+
+    const CLASS_DISPLAY_MAP = {
+      "7th Std": "CLASS 7", "8th Std": "CLASS 8", "9th Std": "CLASS 9", "10th Std": "CLASS 10",
+      "11": "CLASS 11", "11 COM": "CLASS 11 COM", "12": "CLASS 12", "12 COM": "CLASS 12 COM",
+      "REPEATERS": "REPEATERS", "XII KPZ": "XII KPZ", "XII STATE": "XII STATE"
     };
 
     const DEFAULT_BACKUP = {
-      version: "bh_v11_firebase",
+      version: "bh_v11_firebase_full",
       updatedAt: "2026-12-18T07:01:00.000Z",
       students: [
         { slNo: 1,  id: "st_01", block: "A", roomNo: "2",  name: "Sawfan",           studentClass: "10th Std" },
@@ -165,45 +235,55 @@
         { slNo: 68, id: "st_68", block: "D", roomNo: "28", name: "Alen Jose",        studentClass: "11" },
         { slNo: 69, id: "st_69", block: "D", roomNo: "28", name: "Abel Mathew",      studentClass: "11" },
         { slNo: 70, id: "st_70", block: "D", roomNo: "28", name: "Yaseen",           studentClass: "11" },
-        { id: "st_1797474471472", slNo: 71, name: "Vaishnav",        studentClass: "REPEATERS", batch: "", block: "A", roomNo: "12" },
-        { id: "st_1797487296386", slNo: 72, name: "Aadinath B S",    studentClass: "9th Std",   batch: "", block: "A", roomNo: "" },
-        { id: "st_1797487354854", slNo: 73, name: "Deekshith Sarma", studentClass: "11",        batch: "", block: "A", roomNo: "" },
-        { id: "st_1797489291888", slNo: 74, name: "Ameensha",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" },
-        { id: "st_1797489300254", slNo: 75, name: "Nabeel",          studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" },
-        { id: "st_1797489311837", slNo: 76, name: "Muhammad",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" }
+        { id: "st_1797474471472", slNo: 71, name: "Vaishnav",        studentClass: "REPEATERS", block: "A", roomNo: "12" },
+        { id: "st_1797487296386", slNo: 72, name: "Aadinath B S",    studentClass: "9th Std",   block: "A", roomNo: "" },
+        { id: "st_1797487354854", slNo: 73, name: "Deekshith Sarma", studentClass: "11",        block: "A", roomNo: "" },
+        { id: "st_1797489291888", slNo: 74, name: "Ameensha",        studentClass: "XII KPZ",   block: "A", roomNo: "" },
+        { id: "st_1797489300254", slNo: 75, name: "Nabeel",          studentClass: "XII KPZ",   block: "A", roomNo: "" },
+        { id: "st_1797489311837", slNo: 76, name: "Muhammad",        studentClass: "XII KPZ",   block: "A", roomNo: "" }
       ],
       classes: ["7th Std", "8th Std", "9th Std", "10th Std", "11", "11 COM", "12", "12 COM", "REPEATERS", "XII KPZ", "XII STATE"],
       users: [
-        { id: "u_admin",    name: "Admin",        role: "Admin",    pin: "1234" },
-        { id: "u_warden",   name: "Warden",       role: "Warden",   pin: "1111" },
-        { id: "u_security", name: "Security",     role: "Security", pin: "2222" },
-        { id: "u_office",   name: "Office Staff", role: "Office",   pin: "3333" }
+        { id: "u_admin", name: "Admin", role: "Admin", pin: "1234" },
+        { id: "u_warden", name: "Warden", role: "Warden", pin: "1111" },
+        { id: "u_security", name: "Security", role: "Security", pin: "2222" },
+        { id: "u_office", name: "Office Staff", role: "Office", pin: "3333" }
       ],
       attendance: {},
       gate: [],
-      settings: { branding: JSON.parse(JSON.stringify(DEFAULT_BRANDING)), cloudEnabled: true }
+      customReports: {},
+      settings: {
+        branding: JSON.parse(JSON.stringify(DEFAULT_BRANDING)),
+        classDisplayMap: JSON.parse(JSON.stringify(CLASS_DISPLAY_MAP)),
+        cloudEnabled: true,
+        enabledCheckpoints: { cp_8am: true, cp_430pm: true, cp_445pm: true, cp_630pm: true, cp_night: true }
+      }
     };
 
     const CHECKPOINTS = [
-      { id: 'cp_8am',   short: 'Morning',  label: 'Morning Departure',   statuses: ['School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
-      { id: 'cp_430pm', short: 'Bus',      label: 'School Bus Boarding', statuses: ['Boarded', 'Eduvila', 'Leave'] },
-      { id: 'cp_445pm', short: 'Entry',    label: 'Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
-      { id: 'cp_630pm', short: 'Study',    label: 'Evening Study Hall',  statuses: ['Study Hall', 'School', 'Leave'] },
-      { id: 'cp_night', short: 'Night',    label: 'Night Roll Call',     statuses: ['Present', 'Leave'] }
+      { id: 'cp_8am',   short: 'Morning Departure',   label: 'Morning Departure',   statuses: ['School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
+      { id: 'cp_430pm', short: 'School Bus Boarding', label: 'School Bus Boarding', statuses: ['Boarded', 'Eduvila', 'Leave'] },
+      { id: 'cp_445pm', short: 'Hostel Entry',        label: 'Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
+      { id: 'cp_630pm', short: 'Evening Study',       label: 'Evening Study Hall',  statuses: ['Study Hall', 'School', 'Eduvila', 'Leave'] },
+      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Roll Call',     statuses: ['Present', 'Leave'] }
     ];
 
+    const ADMIN_ONLY_TABS = ['directory', 'settings', 'sync'];
     let state = loadState();
     let currentUser = null;
     let currentDate = todayISO();
     let activeTab = 'summary';
-    let pushTimer = null;
-    let autoPullTimer = null;
+    let pushTimer = null, autoPullTimer = null, confirmCallback = null, modalCpId = 'cp_8am';
+    let searchFilter = '', classFilter = 'ALL';
+    const collapsedClassesSet = new Set();
 
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     function fmtDate(iso) { const [y,m,d] = (iso || '').split('-'); return d ? `${d}/${m}/${y}` : iso; }
     function isAdmin() { return !!(currentUser && String(currentUser.role).toLowerCase() === 'admin'); }
+    function requireAdmin(msg) { if (!isAdmin()) { showToast('Admin access required for ' + msg, 'error'); return false; } return true; }
+    function formatClassName(raw) { const t = String(raw || '').trim(); return (state.settings && state.settings.classDisplayMap && state.settings.classDisplayMap[t]) || CLASS_DISPLAY_MAP[t] || t.toUpperCase(); }
 
     function showToast(msg, type) {
       const c = document.getElementById('toast-container');
@@ -215,9 +295,15 @@
       setTimeout(() => el.remove(), 2500);
     }
 
+    function copyTextFallback(text, msg) {
+      navigator.clipboard?.writeText(text).then(() => showToast(msg || 'Copied!', 'success')).catch(() => {
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta); showToast(msg || 'Copied!', 'success');
+      });
+    }
+
     function setSyncStatus(mode, text) {
-      const dot = document.getElementById('syncDot');
-      const txt = document.getElementById('syncText');
+      const dot = document.getElementById('syncDot'), txt = document.getElementById('syncText');
       if (!dot || !txt) return;
       dot.className = 'w-2 h-2 rounded-full ' + (mode === 'syncing' ? 'bg-amber-400 animate-pulse' : mode === 'err' ? 'bg-rose-500' : 'bg-emerald-400');
       txt.textContent = text;
@@ -226,10 +312,7 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (p && Array.isArray(p.students) && p.students.length) return Object.assign(clone(DEFAULT_BACKUP), p);
-        }
+        if (raw) { const p = JSON.parse(raw); if (p && Array.isArray(p.students) && p.students.length) return Object.assign(clone(DEFAULT_BACKUP), p); }
       } catch (e) {}
       return clone(DEFAULT_BACKUP);
     }
@@ -238,8 +321,7 @@
       state.updatedAt = new Date().toISOString();
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (!skipPush && state.settings && state.settings.cloudEnabled !== false) {
-        clearTimeout(pushTimer);
-        setSyncStatus('syncing', 'Syncing...');
+        clearTimeout(pushTimer); setSyncStatus('syncing', 'Syncing...');
         pushTimer = setTimeout(() => pushToCloud(false), 1200);
       }
     }
@@ -247,20 +329,12 @@
     async function pushToCloud(showMsg) {
       try {
         setSyncStatus('syncing', 'Pushing...');
-        const payload = clone(state);
-        payload.updatedAt = new Date().toISOString();
-        const res = await fetch(FIREBASE_STATE_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
+        const payload = clone(state); payload.updatedAt = new Date().toISOString();
+        const res = await fetch(FIREBASE_STATE_URL, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         setSyncStatus('ok', 'Firebase Synced');
         if (showMsg) showToast('Synced to Firebase!', 'success');
-      } catch (e) {
-        setSyncStatus('err', 'Sync Failed');
-        if (showMsg) showToast('Firebase push failed: ' + e.message, 'error');
-      }
+      } catch (e) { setSyncStatus('err', 'Sync Failed'); if (showMsg) showToast('Push failed: ' + e.message, 'error'); }
     }
 
     async function pullFromCloud(showMsg) {
@@ -269,26 +343,25 @@
         const res = await fetch(FIREBASE_STATE_URL, { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const remote = await res.json();
-        if (!remote || !Array.isArray(remote.students)) {
-          setSyncStatus('ok', 'Firebase Empty');
-          if (showMsg) showToast('No cloud data yet. Tap Push Sync Now.', 'info');
-          return;
-        }
-        const localTime = Date.parse(state.updatedAt || 0) || 0;
-        const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
-        if (showMsg || remoteTime > localTime) {
+        if (!remote || !Array.isArray(remote.students)) { setSyncStatus('ok', 'Firebase Empty'); return; }
+        if (showMsg || (Date.parse(remote.updatedAt || 0) || 0) > (Date.parse(state.updatedAt || 0) || 0)) {
           state = Object.assign(clone(DEFAULT_BACKUP), remote);
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderNav();
-          renderTab();
+          renderNav(); renderTab();
           if (showMsg) showToast('Pulled latest from Firebase!', 'success');
         }
         setSyncStatus('ok', 'Firebase Synced');
-      } catch (e) {
-        setSyncStatus('err', 'Pull Failed');
-        if (showMsg) showToast('Firebase pull failed: ' + e.message, 'error');
-      }
+      } catch (e) { setSyncStatus('err', 'Pull Failed'); if (showMsg) showToast('Pull failed: ' + e.message, 'error'); }
     }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openConfirm(title, msg, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      confirmCallback = cb; openModal('confirmModal');
+    }
+    document.getElementById('confirmOkBtn').addEventListener('click', () => { if (confirmCallback) confirmCallback(); confirmCallback = null; closeModal('confirmModal'); });
 
     function initLogin() {
       const sel = document.getElementById('loginUser');
@@ -299,75 +372,146 @@
 
     function handleLogin(e) {
       e.preventDefault();
-      const uid = document.getElementById('loginUser').value;
-      const pin = document.getElementById('loginPin').value.trim();
-      const user = state.users.find(u => u.id === uid && u.pin === pin);
-      const errEl = document.getElementById('loginErr');
-      if (!user) { errEl.textContent = 'Invalid PIN.'; errEl.classList.remove('hidden'); return; }
-      currentUser = user;
+      const user = state.users.find(u => u.id === document.getElementById('loginUser').value && u.pin === document.getElementById('loginPin').value.trim());
+      if (!user) { const el = document.getElementById('loginErr'); el.textContent = 'Invalid PIN.'; el.classList.remove('hidden'); return; }
+      currentUser = user; activeTab = 'summary';
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${user.name} (${user.role})`;
-      renderNav();
-      renderTab();
-      pullFromCloud(false);
-      clearInterval(autoPullTimer);
-      autoPullTimer = setInterval(() => { if (currentUser) pullFromCloud(false); }, 15000);
+      renderNav(); renderTab(); pullFromCloud(false);
+      clearInterval(autoPullTimer); autoPullTimer = setInterval(() => { if (currentUser) pullFromCloud(false); }, 15000);
     }
 
-    function handleLogout() {
-      currentUser = null;
-      clearInterval(autoPullTimer);
-      document.getElementById('loginScreen').classList.remove('hidden');
-      initLogin();
-    }
+    function handleLogout() { currentUser = null; clearInterval(autoPullTimer); document.getElementById('loginScreen').classList.remove('hidden'); initLogin(); }
+    function onDateChange() { currentDate = document.getElementById('datePicker').value || todayISO(); if (currentUser) document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${currentUser.name} (${currentUser.role})`; renderTab(); }
 
-    function onDateChange() {
-      currentDate = document.getElementById('datePicker').value || todayISO();
-      if (currentUser) document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${currentUser.name} (${currentUser.role})`;
-      renderTab();
-    }
+    function isCpEnabled(id) { const m = state.settings?.enabledCheckpoints || {}; return m[id] !== false; }
+    function getEnabledCheckpoints() { return CHECKPOINTS.filter(c => isCpEnabled(c.id)); }
 
     function renderNav() {
       const nav = document.getElementById('mainNav');
-      const items = [{ id: 'summary', label: 'Summary' }]
-        .concat(CHECKPOINTS.map(c => ({ id: c.id, label: c.short })));
-      if (isAdmin()) items.push({ id: 'sync', label: 'Reports & Sync' });
+      const items = [{ id: 'summary', label: 'Summary' }].concat(getEnabledCheckpoints().map(c => ({ id: c.id, label: c.short })));
+      if (isAdmin()) items.push({ id: 'directory', label: 'Directory' }, { id: 'settings', label: '⚙️ Settings' }, { id: 'sync', label: 'Reports & Sync' });
+      if (!items.some(i => i.id === activeTab)) activeTab = 'summary';
       nav.innerHTML = items.map(i => `<button type="button" onclick="switchTab('${i.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === i.id ? 'bh-bg-accent text-white' : 'text-slate-300 hover:bg-white/10'}">${i.label}</button>`).join('');
     }
 
-    function switchTab(id) { activeTab = id; renderNav(); renderTab(); }
+    function switchTab(id) { if (ADMIN_ONLY_TABS.includes(id) && !isAdmin()) return; activeTab = id; renderNav(); renderTab(); }
 
-    function ensureDay(cpId) {
-      if (!state.attendance[currentDate]) state.attendance[currentDate] = {};
-      if (!state.attendance[currentDate][cpId]) state.attendance[currentDate][cpId] = {};
-      return state.attendance[currentDate][cpId];
+    function ensureDateAtt(dateIso) {
+      if (!state.attendance[dateIso]) state.attendance[dateIso] = {};
+      CHECKPOINTS.forEach(cp => { if (!state.attendance[dateIso][cp.id]) state.attendance[dateIso][cp.id] = {}; });
+      return state.attendance[dateIso];
     }
 
-    function setStatus(cpId, stId, status) {
-      const att = ensureDay(cpId);
-      att[stId] = att[stId] === status ? '' : status;
-      saveState(false);
+    function setStatus(cpId, stId, st) {
+      const att = ensureDateAtt(currentDate)[cpId];
+      att[stId] = att[stId] === st ? '' : st;
+      delete state.customReports[`${currentDate}__${cpId}`];
+      saveState(false); renderTab();
+    }
+
+    function markClassAll(cpId, cl, st) {
+      const att = ensureDateAtt(currentDate)[cpId];
+      state.students.filter(s => s.studentClass === cl).forEach(s => att[s.id] = st);
+      delete state.customReports[`${currentDate}__${cpId}`];
+      saveState(false); renderTab();
+    }
+
+    function markAllUnmarked(cpId, st) {
+      const att = ensureDateAtt(currentDate)[cpId];
+      state.students.forEach(s => { if (!att[s.id]) att[s.id] = st; });
+      delete state.customReports[`${currentDate}__${cpId}`];
+      saveState(false); renderTab();
+    }
+
+    function resetCheckpoint(cpId) {
+      if (!requireAdmin('resetting checkpoint')) return;
+      const cp = CHECKPOINTS.find(c => c.id === cpId);
+      openConfirm('Reset Checkpoint', `Reset all markings & WhatsApp report for ${cp.label} on ${fmtDate(currentDate)}?`, () => {
+        if (state.attendance[currentDate]) state.attendance[currentDate][cpId] = {};
+        delete state.customReports[`${currentDate}__${cpId}`];
+        saveState(false); renderTab(); showToast('Checkpoint reset', 'success');
+      });
+    }
+
+    function generateWaReport(cpId) {
+      const cp = CHECKPOINTS.find(c => c.id === cpId);
+      const att = (state.attendance[currentDate] && state.attendance[currentDate][cpId]) || {};
+      const hdr = (state.settings?.branding?.reportHeader || DEFAULT_BRANDING.reportHeader).trim();
+      const blocks = [];
+      let totalPresent = 0, totalLeave = 0;
+
+      state.classes.forEach(cl => {
+        const sts = state.students.filter(s => s.studentClass === cl);
+        if (!sts.length) return;
+        const leaves = sts.filter(s => att[s.id] === 'Leave').map(s => s.name);
+        const active = sts.filter(s => att[s.id] && att[s.id] !== 'Leave').length;
+        totalPresent += active; totalLeave += leaves.length;
+        let line = `*${formatClassName(cl)}* — ${active}/${sts.length}`;
+        if (leaves.length) line += `\n🟡 Leave: ${leaves.join(', ')}`;
+        blocks.push(line);
+      });
+      return `${hdr}\n📅 ${fmtDate(currentDate)} | ${cp.label}\n✅ Active: ${totalPresent}/${state.students.length} • 🟡 Leave: ${totalLeave}\n\n${blocks.join('\n\n')}`;
+    }
+
+    function openWaPreview(cpId) {
+      modalCpId = cpId;
+      const key = `${currentDate}__${cpId}`;
+      document.getElementById('waModalTitle').textContent = `WhatsApp Report — ${fmtDate(currentDate)}`;
+      const ta = document.getElementById('waModalTextarea');
+      ta.value = state.customReports[key] !== undefined ? state.customReports[key] : generateWaReport(cpId);
+      ta.readOnly = !isAdmin();
+      document.getElementById('waRegenBtn').classList.toggle('hidden', !isAdmin());
+      openModal('waModal');
+    }
+
+    function regenerateModalReport() {
+      if (!requireAdmin('regenerating report')) return;
+      delete state.customReports[`${currentDate}__${modalCpId}`];
+      document.getElementById('waModalTextarea').value = generateWaReport(modalCpId);
+      saveState(true);
+    }
+
+    function copyModalReport() { copyTextFallback(document.getElementById('waModalTextarea').value, 'WhatsApp report copied!'); }
+    function shareModalReport() { window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('waModalTextarea').value)}`, '_blank', 'noopener'); }
+
+    function toggleClassAccordion(cpId, cl) {
+      const k = `${cpId}__${cl}`;
+      if (collapsedClassesSet.has(k)) collapsedClassesSet.delete(k); else collapsedClassesSet.add(k);
+      renderTab();
+    }
+    function setAllAccordions(cpId, collapse) {
+      state.classes.forEach(cl => { const k = `${cpId}__${cl}`; if (collapse) collapsedClassesSet.add(k); else collapsedClassesSet.delete(k); });
       renderTab();
     }
 
+    function getStatusBtnClass(st, active) {
+      if (!active) return 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+      if (st === 'Leave') return 'bg-yellow-400 text-slate-900 border-yellow-600';
+      if (st === 'Pending') return 'bg-rose-600 text-white border-rose-600';
+      if (st === 'Eduvila') return 'bg-blue-100 text-blue-800 border-blue-400';
+      if (st === 'Temp Eduvila') return 'bg-orange-100 text-orange-800 border-orange-400';
+      return 'bg-emerald-600 text-white border-emerald-600';
+    }
+
     function renderSummary() {
-      const cp = CHECKPOINTS[0];
-      const att = (state.attendance[currentDate] && state.attendance[currentDate][cp.id]) || {};
-      const marked = Object.values(att).filter(Boolean).length;
       return `
         <div class="space-y-4">
-          <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md">
-            <h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2>
-            <p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • Students: ${state.students.length} • ${cp.label} Marked: ${marked}/${state.students.length}</p>
+          <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2><p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • ${state.students.length} Students • ${currentUser?.name} (${currentUser?.role})</p></div>
+            <button type="button" onclick="openWaPreview('cp_8am')" class="px-4 py-2 rounded-xl bg-white bh-text-primary text-xs font-extrabold">📲 WhatsApp Report</button>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            ${CHECKPOINTS.map(c => {
+            ${getEnabledCheckpoints().map(c => {
               const a = (state.attendance[currentDate] && state.attendance[currentDate][c.id]) || {};
-              const cnt = Object.values(a).filter(Boolean).length;
+              const cnt = Object.values(a).filter(v => v && v !== 'Leave').length;
               return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
                 <div class="text-xs font-extrabold bh-text-primary">${c.label}</div>
                 <div class="text-2xl font-extrabold bh-text-accent mt-1">${cnt}/${state.students.length}</div>
-                <button type="button" onclick="switchTab('${c.id}')" class="mt-3 w-full py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">Open</button>
+                <div class="flex gap-1.5 mt-3">
+                  <button type="button" onclick="switchTab('${c.id}')" class="flex-1 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">Open</button>
+                  <button type="button" onclick="openWaPreview('${c.id}')" class="px-2.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">WA</button>
+                </div>
               </div>`;
             }).join('')}
           </div>
@@ -376,32 +520,133 @@
 
     function renderCheckpoint(cpId) {
       const cp = CHECKPOINTS.find(c => c.id === cpId);
-      const att = ensureDay(cpId);
-      const rows = state.students.map(s => {
-        const cur = att[s.id] || '';
-        return `<div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 bg-white">
-          <div><div class="text-sm font-bold text-slate-900">${esc(s.name)}</div><div class="text-[11px] text-slate-500">${esc(s.studentClass)} • Block ${esc(s.block || '-')} • Room ${esc(s.roomNo || '-')}</div></div>
-          <div class="flex flex-wrap gap-1.5">${cp.statuses.map(st => `<button type="button" onclick="setStatus('${cpId}','${s.id}','${st}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${cur === st ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">${st}</button>`).join('')}</div>
+      const att = ensureDateAtt(currentDate)[cpId];
+      const defaultMark = cp.statuses[0];
+      const reportKey = `${currentDate}__${cpId}`;
+      const reportVal = state.customReports[reportKey] !== undefined ? state.customReports[reportKey] : generateWaReport(cpId);
+      const classes = classFilter === 'ALL' ? state.classes : [classFilter];
+
+      const blocks = classes.map(cl => {
+        const sts = state.students.filter(s => s.studentClass === cl && (!searchFilter || s.name.toLowerCase().includes(searchFilter.toLowerCase())));
+        if (!sts.length) return '';
+        const collapsed = collapsedClassesSet.has(`${cpId}__${cl}`);
+        const safeCl = cl.replace(/'/g, "\\'");
+        const rows = sts.map(s => {
+          const cur = att[s.id] || '';
+          return `<div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 bg-white">
+            <div><div class="text-sm font-bold text-slate-900">${esc(s.name)}</div><div class="text-[11px] text-slate-500">SL ${s.slNo || '-'} • Block ${esc(s.block || '-')} • Room ${esc(s.roomNo || '-')}</div></div>
+            <div class="flex flex-wrap gap-1.5">${cp.statuses.map(st => `<button type="button" onclick="setStatus('${cpId}','${s.id}','${st}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${getStatusBtnClass(st, cur === st)}">${st}</button>`).join('')}</div>
+          </div>`;
+        }).join('');
+
+        return `<div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div onclick="toggleClassAccordion('${cpId}','${safeCl}')" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/70 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+            <strong class="text-sm font-extrabold bh-text-primary">${collapsed ? '▶️' : '▼'} ${esc(formatClassName(cl))} (${sts.length})</strong>
+            <div class="flex gap-1.5" onclick="event.stopPropagation()">
+              <button type="button" onclick="markClassAll('${cpId}','${safeCl}','${defaultMark}')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 text-[11px] font-bold">All ${defaultMark}</button>
+              <button type="button" onclick="markClassAll('${cpId}','${safeCl}','Leave')" class="px-2.5 py-1 rounded-lg bg-white border border-yellow-400 text-yellow-900 text-[11px] font-bold">All Leave</button>
+            </div>
+          </div>
+          <div class="${collapsed ? 'hidden' : ''}">${rows}</div>
         </div>`;
       }).join('');
-      return `<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"><div class="p-4 font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</div>${rows}</div>`;
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</h2>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="openWaPreview('${cpId}')" class="px-3 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">📲 WA Modal</button>
+                ${isAdmin() ? `<button type="button" onclick="resetCheckpoint('${cpId}')" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">↺ Reset Checkpoint</button>` : ''}
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input placeholder="Search student..." value="${esc(searchFilter)}" oninput="searchFilter=this.value;renderTab();" class="flex-1 min-w-[160px] px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <select onchange="classFilter=this.value;renderTab();" class="px-3 py-2 text-xs font-semibold border border-slate-300 rounded-xl">
+                ${['ALL'].concat(state.classes).map(cl => `<option value="${esc(cl)}" ${classFilter===cl?'selected':''}>${cl==='ALL'?'All Classes':esc(formatClassName(cl))}</option>`).join('')}
+              </select>
+              <button type="button" onclick="setAllAccordions('${cpId}',false)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▼ Expand</button>
+              <button type="button" onclick="setAllAccordions('${cpId}',true)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">▶️ Collapse</button>
+              <button type="button" onclick="markAllUnmarked('${cpId}','${defaultMark}')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Fill → ${defaultMark}</button>
+            </div>
+          </div>
+          <div class="space-y-3">${blocks}</div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold bh-text-primary">WhatsApp Template Preview</h3>
+              <div class="flex gap-1.5">
+                ${isAdmin() ? `<button type="button" onclick="delete state.customReports['${reportKey}'];saveState(true);renderTab();" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">↺ Regenerate</button>` : ''}
+                <button type="button" onclick="copyTextFallback(document.getElementById('inlineWA').value,'Copied!')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">📋 Copy</button>
+                <button type="button" onclick="window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('inlineWA').value),'_blank','noopener')" class="px-3 py-1.5 rounded-lg bh-bg-accent text-white text-xs font-bold">📲 Share</button>
+              </div>
+            </div>
+            <textarea id="inlineWA" ${isAdmin() ? `oninput="state.customReports['${reportKey}']=this.value;localStorage.setItem(STORAGE_KEY,JSON.stringify(state))"` : 'readonly'} rows="10"
+              class="w-full p-3 text-xs font-mono bg-[#0f172a] text-slate-100 rounded-xl">${esc(reportVal)}</textarea>
+          </div>
+        </div>`;
+    }
+
+    function openStudentModal(st) {
+      if (!requireAdmin('editing students')) return;
+      document.getElementById('studentModalTitle').textContent = st ? 'Edit Student' : 'Add Student';
+      document.getElementById('editStudentId').value = st ? st.id : '';
+      document.getElementById('stName').value = st ? st.name : '';
+      document.getElementById('stSlNo').value = st ? (st.slNo || '') : '';
+      document.getElementById('stBlock').value = st ? (st.block || '') : 'A';
+      document.getElementById('stRoom').value = st ? (st.roomNo || '') : '';
+      document.getElementById('stClass').innerHTML = state.classes.map(c => `<option value="${esc(c)}" ${st && st.studentClass===c?'selected':''}>${esc(formatClassName(c))}</option>`).join('');
+      openModal('studentModal');
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      if (!requireAdmin('saving student')) return;
+      const id = document.getElementById('editStudentId').value;
+      const rec = {
+        id: id || ('st_' + Date.now()),
+        name: document.getElementById('stName').value.trim(),
+        studentClass: document.getElementById('stClass').value,
+        slNo: Number(document.getElementById('stSlNo').value) || (state.students.length + 1),
+        block: document.getElementById('stBlock').value.trim(),
+        roomNo: document.getElementById('stRoom').value.trim()
+      };
+      if (id) state.students = state.students.map(s => s.id === id ? Object.assign(s, rec) : s);
+      else state.students.push(rec);
+      saveState(false); closeModal('studentModal'); renderTab(); showToast('Student saved', 'success');
+    }
+
+    function renderDirectory() {
+      return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between"><h2 class="text-base font-extrabold bh-text-primary">Student Directory (${state.students.length})</h2><button type="button" onclick="openStudentModal(null)" class="px-3 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">+ Add Student</button></div>
+        <div class="divide-y divide-slate-100">${state.students.map(s => `<div class="py-2.5 flex items-center justify-between gap-2"><div><div class="text-sm font-bold">${esc(s.name)}</div><div class="text-xs text-slate-500">${esc(formatClassName(s.studentClass))} • Block ${esc(s.block||'-')} • Room ${esc(s.roomNo||'-')}</div></div><button type="button" onclick='openStudentModal(${JSON.stringify(s)})' class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold">Edit</button></div>`).join('')}</div>
+      </div>`;
+    }
+
+    function renderSettings() {
+      const en = state.settings.enabledCheckpoints || {};
+      return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-base font-extrabold bh-text-primary">Checkpoints &amp; Auto-Sync</h2>
+        ${CHECKPOINTS.map(c => `<label class="flex items-center justify-between py-2 border-b border-slate-100"><span class="text-sm font-semibold">${c.label}</span><span class="bh-switch"><input type="checkbox" ${en[c.id]!==false?'checked':''} onchange="state.settings.enabledCheckpoints['${c.id}']=this.checked;saveState(false);renderNav();" /><span class="bh-slider"></span></span></label>`).join('')}
+      </div>`;
     }
 
     function renderSync() {
-      return `
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h2 class="text-base font-extrabold bh-text-primary">Firebase Realtime Database Sync</h2>
-          <p class="text-xs text-slate-600 break-all">Endpoint: <b>${esc(FIREBASE_STATE_URL)}</b></p>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="pushToCloud(true)" class="px-4 py-2.5 rounded-xl bh-bg-accent text-white text-xs font-bold">Push Sync Now</button>
-            <button type="button" onclick="pullFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Safe Pull Now</button>
-          </div>
-        </div>`;
+      return `<div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 class="text-base font-extrabold bh-text-primary">Firebase Realtime Database Sync</h2>
+        <p class="text-xs text-slate-600 break-all">Endpoint: <b>${esc(FIREBASE_STATE_URL)}</b></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="pushToCloud(true)" class="px-4 py-2.5 rounded-xl bh-bg-accent text-white text-xs font-bold">Push Sync Now</button>
+          <button type="button" onclick="pullFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Safe Pull Now</button>
+        </div>
+      </div>`;
     }
 
     function renderTab() {
       const main = document.getElementById('appMain');
       if (activeTab === 'summary') main.innerHTML = renderSummary();
+      else if (activeTab === 'directory' && isAdmin()) main.innerHTML = renderDirectory();
+      else if (activeTab === 'settings' && isAdmin()) main.innerHTML = renderSettings();
       else if (activeTab === 'sync' && isAdmin()) main.innerHTML = renderSync();
       else main.innerHTML = renderCheckpoint(activeTab);
     }
