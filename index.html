@@ -6,9 +6,7 @@
   <meta name="theme-color" content="#072a4f" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Bright Hostel Boys Attendance</title>
-  <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Load Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -31,89 +29,57 @@
     .bh-bg-accent { background-color: var(--bh-accent); }
     .bh-text-primary { color: var(--bh-primary); }
     .bh-text-accent { color: var(--bh-accent); }
-    .bh-hero-grad {
-      background: linear-gradient(135deg, var(--bh-primary) 0%, var(--bh-accent) 100%);
-    }
+    .bh-hero-grad { background: linear-gradient(135deg, var(--bh-primary) 0%, var(--bh-accent) 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-bottom { padding-bottom: max(2.5rem, env(safe-area-inset-bottom)); }
-    /* Toggle Switch */
-    .bh-switch { position: relative; display: inline-block; width: 48px; height: 26px; flex-shrink: 0; }
-    .bh-switch input { opacity: 0; width: 0; height: 0; }
-    .bh-slider {
-      position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
-      transition: 0.2s; border-radius: 9999px;
-    }
-    .bh-slider:before {
-      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
-      background-color: #ffffff; transition: 0.2s; border-radius: 9999px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
-    }
-    .bh-switch input:checked + .bh-slider { background-color: #15803d; }
-    .bh-switch input:checked + .bh-slider:before { transform: translateX(22px); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
-  <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none px-4 w-full max-w-sm"></div>
 
-  <!-- ===================================================================== -->
-  <!-- 1. STAFF LOGIN SCREEN                                                 -->
-  <!-- ===================================================================== -->
+  <!-- Login Screen -->
   <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4"
        style="background: linear-gradient(135deg, var(--bh-primary-dark) 0%, var(--bh-primary) 55%, var(--bh-accent) 100%);">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 sm:p-7 text-center border border-white/10">
-      <div id="loginLogoContainer" class="w-16 h-16 rounded-2xl bh-bg-primary text-white inline-flex items-center justify-center font-extrabold text-xl tracking-wide mb-3 shadow-md overflow-hidden">
-        B•H
-      </div>
+      <div id="loginLogoContainer" class="w-16 h-16 rounded-2xl bh-bg-primary text-white inline-flex items-center justify-center font-extrabold text-xl tracking-wide mb-3 shadow-md overflow-hidden">B•H</div>
       <h1 id="loginAppTitle" class="text-xl font-extrabold bh-text-primary">Bright Hostel Boys Attendance</h1>
-      <p id="loginAppSubtitle" class="text-xs text-slate-500 mt-1 mb-5">Attendance, Gate Log &amp; Safe Auto-Sync</p>
-
+      <p id="loginAppSubtitle" class="text-xs text-slate-500 mt-1 mb-5">Attendance, Gate Log &amp; Firebase Sync</p>
       <form onsubmit="handleLogin(event)" class="text-left space-y-4">
         <div>
           <label for="loginUser" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Select Staff Account</label>
-          <select id="loginUser" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500"></select>
+          <select id="loginUser" class="w-full px-3.5 py-2.5 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl"></select>
         </div>
         <div>
           <label for="loginPin" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Enter PIN</label>
           <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" required
-            class="w-full px-3.5 py-2.5 text-base font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            class="w-full px-3.5 py-2.5 text-base font-mono tracking-widest bg-slate-50 border border-slate-300 rounded-xl" />
         </div>
         <div id="loginErr" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
-        <button type="submit" class="w-full py-3 rounded-xl bh-bg-accent hover:opacity-90 text-white font-bold text-sm shadow-md transition">
-          Sign In
-        </button>
+        <button type="submit" class="w-full py-3 rounded-xl bh-bg-accent hover:opacity-90 text-white font-bold text-sm shadow-md transition">Sign In</button>
       </form>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- 2. STICKY HEADER & NAVIGATION                                         -->
-  <!-- ===================================================================== -->
+  <!-- Header -->
   <header class="bh-bg-primary text-white sticky top-0 z-30 shadow-md">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div id="headerLogoContainer" class="bg-white bh-text-primary font-extrabold text-xs px-2.5 py-1.5 rounded-xl shrink-0 shadow-sm inline-flex items-center justify-center min-w-[40px] h-9 overflow-hidden">
-          B•H
-        </div>
+        <div id="headerLogoContainer" class="bg-white bh-text-primary font-extrabold text-xs px-2.5 py-1.5 rounded-xl shrink-0 shadow-sm inline-flex items-center justify-center min-w-[40px] h-9 overflow-hidden">B•H</div>
         <div class="min-w-0">
           <h1 id="headerAppTitle" class="text-sm sm:text-base font-extrabold leading-tight truncate">Bright Hostel Boys Attendance</h1>
           <p id="subRoleText" class="text-[11px] text-sky-200 truncate">Signed in</p>
         </div>
       </div>
-
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
-        <button type="button" onclick="pullFromCloud(true)" id="syncPill" title="Tap to Safe Pull from Google Sheets"
+        <button type="button" onclick="pullFromCloud(true)" id="syncPill" title="Tap to Pull from Firebase"
           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-bold transition">
           <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="syncText">Local Ready</span>
+          <span id="syncText">Firebase Ready</span>
         </button>
         <input id="datePicker" type="date" onchange="onDateChange()"
-          class="bg-white/10 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-white/20 focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer [color-scheme:dark]" />
-        <button type="button" onclick="handleLogout()" class="bg-white/10 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-white/15 transition">
-          Sign Out
-        </button>
+          class="bg-white/10 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-white/20 [color-scheme:dark]" />
+        <button type="button" onclick="handleLogout()" class="bg-white/10 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg border border-white/15 transition">Sign Out</button>
       </div>
     </div>
     <div class="bh-bg-primary-dark border-t border-white/10">
@@ -121,238 +87,90 @@
     </div>
   </header>
 
-  <!-- Main Dynamic Content -->
   <main id="appMain" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-4 safe-bottom"></main>
 
-  <!-- ===================================================================== -->
-  <!-- MODALS (NO alert() OR confirm() USED)                                 -->
-  <!-- ===================================================================== -->
-  <!-- WhatsApp Preview Modal -->
-  <div id="waModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
-        <h3 id="waModalTitle" class="text-sm font-bold">Report Preview</h3>
-        <button type="button" onclick="closeModal('waModal')" class="px-2 py-1 rounded-lg hover:bg-white/15 text-xs font-bold">✕ Close</button>
-      </div>
-      <div class="p-4 flex-1 overflow-y-auto space-y-2">
-        <label id="waModalLabel" class="block text-xs font-bold text-slate-600">Report Preview</label>
-        <textarea id="waModalTextarea" rows="16"
-          class="w-full p-3 text-xs sm:text-sm font-mono bg-[#0f172a] text-slate-100 rounded-xl border border-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
-      </div>
-      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2">
-        <button type="button" onclick="copyModalReport()" class="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">📋 Copy Report</button>
-        <button type="button" onclick="shareModalReport()" class="flex-1 py-2.5 px-3 rounded-xl bh-bg-accent hover:opacity-90 text-white text-xs font-bold transition">📲 Share to WhatsApp</button>
-        <button type="button" id="waRegenBtn" onclick="regenerateModalReport()" class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 bh-text-primary border border-slate-300 text-xs font-bold transition">↺ Regenerate</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Add / Edit Student Modal (Admin Only) -->
-  <div id="studentModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
-        <h3 id="studentModalTitle" class="text-sm font-bold">Add Student</h3>
-        <button type="button" onclick="closeModal('studentModal')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
-      </div>
-      <form onsubmit="saveStudent(event)" class="p-4 space-y-3">
-        <input type="hidden" id="editStudentId" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Student Name *</label>
-          <input id="stName" required placeholder="Student name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Class *</label>
-            <select id="stClass" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">SL No</label>
-            <input id="stSlNo" type="number" placeholder="Auto" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Block</label>
-            <input id="stBlock" placeholder="A/B/C/D" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Room No</label>
-            <input id="stRoom" placeholder="e.g. 12" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
-            <input id="stPhone" placeholder="Optional" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl" />
-          </div>
-        </div>
-        <div class="flex items-center gap-2 pt-2">
-          <button type="button" onclick="closeModal('studentModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bh-bg-accent hover:opacity-90 text-white text-xs font-bold">Save Student</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Add / Edit Staff Modal (Admin Only) -->
-  <div id="staffModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 bh-bg-primary text-white flex items-center justify-between">
-        <h3 id="staffModalTitle" class="text-sm font-bold">Add Staff Account</h3>
-        <button type="button" onclick="closeModal('staffModal')" class="text-slate-300 hover:text-white text-sm font-bold">✕</button>
-      </div>
-      <form onsubmit="saveStaff(event)" class="p-4 space-y-3">
-        <input type="hidden" id="editStaffId" />
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Staff Name *</label>
-          <input id="staffName" required placeholder="e.g. Warden 2" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Role *</label>
-            <select id="staffRole" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-              <option value="Admin">Admin (Full Access)</option>
-              <option value="Warden">Warden (Attendance &amp; Gate)</option>
-              <option value="Security">Security (Attendance &amp; Gate)</option>
-              <option value="Office">Office (Attendance &amp; Gate)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN (4–6 digits) *</label>
-            <input id="staffPin" required inputmode="numeric" minlength="4" maxlength="6" placeholder="e.g. 4444" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl" />
-          </div>
-        </div>
-        <div class="flex items-center gap-2 pt-2">
-          <button type="button" onclick="closeModal('staffModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bh-bg-accent hover:opacity-90 text-white text-xs font-bold">Save Staff</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Confirmation Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
-      <div>
-        <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Confirm Action</h3>
-        <p id="confirmMessage" class="text-xs text-slate-600 mt-1"></p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="closeModal('confirmModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
-        <button type="button" id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirm</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // =========================================================================
-    // 1. CONSTANTS, BRANDING DEFAULTS, CLASS MAP & 63-STUDENT ROSTER
-    // =========================================================================
     const STORAGE_KEY = 'bh_v11_rbac_state_';
+    const FIREBASE_DB_URL = 'https://bright-hostel-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const FIREBASE_STATE_URL = FIREBASE_DB_URL + '/bright_hostel_v11/state.json';
 
     const DEFAULT_BRANDING = {
       appName: "Bright Hostel Boys Attendance",
-      subtitle: "Attendance, Gate Log & Safe Auto-Sync",
+      subtitle: "Attendance, Gate Log & Firebase Sync",
       logoText: "B•H",
-      logoUrl: "",
       primaryColor: "#072a4f",
       accentColor: "#0284c7",
       bgColor: "#eef2f7",
-      reportHeader: "*🙋‍♂️  Bright Hostel Boys Attendance*",
-      reportFooter: ""
+      reportHeader: "*🙋‍♂️  Bright Hostel Boys Attendance*"
     };
-
-    const CLASS_DISPLAY_MAP = {
-      "7th Std": "CLASS 7",
-      "8th Std": "CLASS 8",
-      "9th Std": "CLASS 9",
-      "10th Std": "CLASS 10",
-      "11": "CLASS 11",
-      "11 COM": "CLASS 11 COM",
-      "12": "CLASS 12",
-      "12 COM": "CLASS 12 COM",
-      "REPEATERS": "REPEATERS",
-      "XII KPZ": "XII KPZ",
-      "XII STATE": "XII STATE"
-    };
-
-    function formatClassName(rawClass) {
-      if (!rawClass) return "CLASS";
-      const trimmed = String(rawClass).trim();
-      if (state && state.settings && state.settings.classDisplayMap && state.settings.classDisplayMap[trimmed]) {
-        return state.settings.classDisplayMap[trimmed];
-      }
-      if (CLASS_DISPLAY_MAP[trimmed]) return CLASS_DISPLAY_MAP[trimmed];
-      const m = trimmed.match(/^(\d+)(st|nd|rd|th)?\s*(std)?$/i);
-      if (m) return `CLASS ${m[1]}`;
-      return trimmed.toUpperCase();
-    }
 
     const DEFAULT_BACKUP = {
-      version: "bh_v11",
+      version: "bh_v11_firebase",
       updatedAt: "2026-12-18T07:01:00.000Z",
       students: [
-        { slNo: 1,  id: "st_01", block: "A", roomNo: "2",  name: "Sawfan",           studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 2,  id: "st_02", block: "A", roomNo: "2",  name: "Arham",            studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 3,  id: "st_03", block: "A", roomNo: "2",  name: "Adhinan Shajahan", studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 4,  id: "st_04", block: "A", roomNo: "2",  name: "Al Rameel",        studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 6,  id: "st_06", block: "A", roomNo: "3",  name: "Swasthik",         studentClass: "7th Std",   batch: "", parentPhone: "" },
-        { slNo: 7,  id: "st_07", block: "A", roomNo: "3",  name: "Reagan",           studentClass: "7th Std",   batch: "", parentPhone: "" },
-        { slNo: 8,  id: "st_08", block: "A", roomNo: "3",  name: "Adhisankar",       studentClass: "7th Std",   batch: "", parentPhone: "" },
-        { slNo: 9,  id: "st_09", block: "A", roomNo: "4",  name: "Eshan",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 10, id: "st_10", block: "A", roomNo: "4",  name: "Nabeel",           studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 11, id: "st_11", block: "A", roomNo: "4",  name: "Fahad",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 12, id: "st_12", block: "B", roomNo: "7",  name: "Aron",             studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 13, id: "st_13", block: "B", roomNo: "7",  name: "Ameer Ali",        studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 14, id: "st_14", block: "B", roomNo: "8",  name: "Muhammed.M",       studentClass: "9th Std",   batch: "", parentPhone: "" },
-        { slNo: 15, id: "st_15", block: "B", roomNo: "8",  name: "Alif",             studentClass: "9th Std",   batch: "", parentPhone: "" },
-        { slNo: 16, id: "st_16", block: "B", roomNo: "8",  name: "Ayan",             studentClass: "9th Std",   batch: "", parentPhone: "" },
-        { slNo: 19, id: "st_19", block: "B", roomNo: "9",  name: "Sarvajith",        studentClass: "9th Std",   batch: "", parentPhone: "" },
-        { slNo: 20, id: "st_20", block: "B", roomNo: "9",  name: "Anan",             studentClass: "8th Std",   batch: "", parentPhone: "" },
-        { slNo: 21, id: "st_21", block: "B", roomNo: "9",  name: "Sanjay",           studentClass: "9th Std",   batch: "", parentPhone: "" },
-        { slNo: 22, id: "st_22", block: "B", roomNo: "10", name: "Al Ameen",         studentClass: "8th Std",   batch: "", parentPhone: "" },
-        { slNo: 26, id: "st_26", block: "B", roomNo: "11", name: "Arman",            studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 27, id: "st_27", block: "B", roomNo: "11", name: "Najjad",           studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 28, id: "st_28", block: "B", roomNo: "11", name: "Midlaj",           studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 29, id: "st_29", block: "B", roomNo: "11", name: "Muhammed Asif",    studentClass: "12 COM",    batch: "", parentPhone: "" },
-        { slNo: 30, id: "st_30", block: "B", roomNo: "12", name: "Akhilesh",         studentClass: "REPEATERS", batch: "", parentPhone: "" },
-        { slNo: 31, id: "st_31", block: "B", roomNo: "12", name: "Rehan",            studentClass: "REPEATERS", batch: "", parentPhone: "" },
-        { slNo: 32, id: "st_32", block: "B", roomNo: "13", name: "Adnan Y",          studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 34, id: "st_34", block: "B", roomNo: "13", name: "Asim",             studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 35, id: "st_35", block: "B", roomNo: "13", name: "Alok",             studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 36, id: "st_36", block: "C", roomNo: "14", name: "Aadhal Muhammed",  studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 38, id: "st_38", block: "C", roomNo: "14", name: "Adhithyan SR",     studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 39, id: "st_39", block: "C", roomNo: "15", name: "Yadhav",           studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 40, id: "st_40", block: "C", roomNo: "15", name: "Bhagath Krishna",  studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 41, id: "st_41", block: "C", roomNo: "15", name: "Adhil",            studentClass: "10th Std",  batch: "", parentPhone: "" },
-        { slNo: 42, id: "st_42", block: "C", roomNo: "16", name: "Ashik",            studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 43, id: "st_43", block: "C", roomNo: "16", name: "Sabarinath",       studentClass: "XII STATE", batch: "", parentPhone: "" },
-        { slNo: 44, id: "st_44", block: "C", roomNo: "16", name: "Bilal",            studentClass: "XII STATE", batch: "", parentPhone: "" },
-        { slNo: 45, id: "st_45", block: "C", roomNo: "17", name: "Adhithyan Sunil",  studentClass: "11 COM",    batch: "", parentPhone: "" },
-        { slNo: 46, id: "st_46", block: "C", roomNo: "17", name: "Agnivesh",         studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 49, id: "st_49", block: "C", roomNo: "19", name: "Alif Khan",        studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 50, id: "st_50", block: "C", roomNo: "19", name: "Anver Sha",        studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 51, id: "st_51", block: "C", roomNo: "19", name: "Akash",            studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 54, id: "st_54", block: "D", roomNo: "21", name: "Pranav",           studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 55, id: "st_55", block: "D", roomNo: "21", name: "Devanandu",        studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 56, id: "st_56", block: "D", roomNo: "22", name: "Muhammed M M",     studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 57, id: "st_57", block: "D", roomNo: "22", name: "Adhil Shiyaz",     studentClass: "12",        batch: "", parentPhone: "" },
-        { slNo: 59, id: "st_59", block: "D", roomNo: "25", name: "Muhzin",           studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 60, id: "st_60", block: "D", roomNo: "25", name: "Sebin",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 61, id: "st_61", block: "D", roomNo: "25", name: "Sayed",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 62, id: "st_62", block: "D", roomNo: "26", name: "Alen Biju",        studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 63, id: "st_63", block: "D", roomNo: "26", name: "Unaiz",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 64, id: "st_64", block: "D", roomNo: "26", name: "Rejin",            studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 65, id: "st_65", block: "D", roomNo: "27", name: "Rohan Sooraj",     studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 66, id: "st_66", block: "D", roomNo: "27", name: "Devadathan",       studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 67, id: "st_67", block: "D", roomNo: "27", name: "Abhi Krishna",     studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 68, id: "st_68", block: "D", roomNo: "28", name: "Alen Jose",        studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 69, id: "st_69", block: "D", roomNo: "28", name: "Abel Mathew",      studentClass: "11",        batch: "", parentPhone: "" },
-        { slNo: 70, id: "st_70", block: "D", roomNo: "28", name: "Yaseen",           studentClass: "11",        batch: "", parentPhone: "" },
-        { id: "st_1797474471472", slNo: 71, name: "Vaishnav",        studentClass: "REPEATERS", batch: "", block: "A", roomNo: "12", parentPhone: "" },
-        { id: "st_1797487296386", slNo: 72, name: "Aadinath B S",    studentClass: "9th Std",   batch: "", block: "A", roomNo: "",   parentPhone: "" },
-        { id: "st_1797487354854", slNo: 73, name: "Deekshith Sarma", studentClass: "11",        batch: "", block: "A", roomNo: "",   parentPhone: "" },
-        { id: "st_1797489291888", slNo: 74, name: "Ameensha",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "",   parentPhone: "" },
-        { id: "st_1797489300254", slNo: 75, name: "Nabeel",          studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "",   parentPhone: "" },
-        { id: "st_1797489311837", slNo: 76, name: "Muhammad",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "",   parentPhone: "" }
+        { slNo: 1,  id: "st_01", block: "A", roomNo: "2",  name: "Sawfan",           studentClass: "10th Std" },
+        { slNo: 2,  id: "st_02", block: "A", roomNo: "2",  name: "Arham",            studentClass: "10th Std" },
+        { slNo: 3,  id: "st_03", block: "A", roomNo: "2",  name: "Adhinan Shajahan", studentClass: "12" },
+        { slNo: 4,  id: "st_04", block: "A", roomNo: "2",  name: "Al Rameel",        studentClass: "12" },
+        { slNo: 6,  id: "st_06", block: "A", roomNo: "3",  name: "Swasthik",         studentClass: "7th Std" },
+        { slNo: 7,  id: "st_07", block: "A", roomNo: "3",  name: "Reagan",           studentClass: "7th Std" },
+        { slNo: 8,  id: "st_08", block: "A", roomNo: "3",  name: "Adhisankar",       studentClass: "7th Std" },
+        { slNo: 9,  id: "st_09", block: "A", roomNo: "4",  name: "Eshan",            studentClass: "11" },
+        { slNo: 10, id: "st_10", block: "A", roomNo: "4",  name: "Nabeel",           studentClass: "11" },
+        { slNo: 11, id: "st_11", block: "A", roomNo: "4",  name: "Fahad",            studentClass: "11" },
+        { slNo: 12, id: "st_12", block: "B", roomNo: "7",  name: "Aron",             studentClass: "10th Std" },
+        { slNo: 13, id: "st_13", block: "B", roomNo: "7",  name: "Ameer Ali",        studentClass: "10th Std" },
+        { slNo: 14, id: "st_14", block: "B", roomNo: "8",  name: "Muhammed.M",       studentClass: "9th Std" },
+        { slNo: 15, id: "st_15", block: "B", roomNo: "8",  name: "Alif",             studentClass: "9th Std" },
+        { slNo: 16, id: "st_16", block: "B", roomNo: "8",  name: "Ayan",             studentClass: "9th Std" },
+        { slNo: 19, id: "st_19", block: "B", roomNo: "9",  name: "Sarvajith",        studentClass: "9th Std" },
+        { slNo: 20, id: "st_20", block: "B", roomNo: "9",  name: "Anan",             studentClass: "8th Std" },
+        { slNo: 21, id: "st_21", block: "B", roomNo: "9",  name: "Sanjay",           studentClass: "9th Std" },
+        { slNo: 22, id: "st_22", block: "B", roomNo: "10", name: "Al Ameen",         studentClass: "8th Std" },
+        { slNo: 26, id: "st_26", block: "B", roomNo: "11", name: "Arman",            studentClass: "12" },
+        { slNo: 27, id: "st_27", block: "B", roomNo: "11", name: "Najjad",           studentClass: "12" },
+        { slNo: 28, id: "st_28", block: "B", roomNo: "11", name: "Midlaj",           studentClass: "12" },
+        { slNo: 29, id: "st_29", block: "B", roomNo: "11", name: "Muhammed Asif",    studentClass: "12 COM" },
+        { slNo: 30, id: "st_30", block: "B", roomNo: "12", name: "Akhilesh",         studentClass: "REPEATERS" },
+        { slNo: 31, id: "st_31", block: "B", roomNo: "12", name: "Rehan",            studentClass: "REPEATERS" },
+        { slNo: 32, id: "st_32", block: "B", roomNo: "13", name: "Adnan Y",          studentClass: "12" },
+        { slNo: 34, id: "st_34", block: "B", roomNo: "13", name: "Asim",             studentClass: "12" },
+        { slNo: 35, id: "st_35", block: "B", roomNo: "13", name: "Alok",             studentClass: "12" },
+        { slNo: 36, id: "st_36", block: "C", roomNo: "14", name: "Aadhal Muhammed",  studentClass: "11" },
+        { slNo: 38, id: "st_38", block: "C", roomNo: "14", name: "Adhithyan SR",     studentClass: "11" },
+        { slNo: 39, id: "st_39", block: "C", roomNo: "15", name: "Yadhav",           studentClass: "10th Std" },
+        { slNo: 40, id: "st_40", block: "C", roomNo: "15", name: "Bhagath Krishna",  studentClass: "10th Std" },
+        { slNo: 41, id: "st_41", block: "C", roomNo: "15", name: "Adhil",            studentClass: "10th Std" },
+        { slNo: 42, id: "st_42", block: "C", roomNo: "16", name: "Ashik",            studentClass: "12" },
+        { slNo: 43, id: "st_43", block: "C", roomNo: "16", name: "Sabarinath",       studentClass: "XII STATE" },
+        { slNo: 44, id: "st_44", block: "C", roomNo: "16", name: "Bilal",            studentClass: "XII STATE" },
+        { slNo: 45, id: "st_45", block: "C", roomNo: "17", name: "Adhithyan Sunil",  studentClass: "11 COM" },
+        { slNo: 46, id: "st_46", block: "C", roomNo: "17", name: "Agnivesh",         studentClass: "11" },
+        { slNo: 49, id: "st_49", block: "C", roomNo: "19", name: "Alif Khan",        studentClass: "12" },
+        { slNo: 50, id: "st_50", block: "C", roomNo: "19", name: "Anver Sha",        studentClass: "12" },
+        { slNo: 51, id: "st_51", block: "C", roomNo: "19", name: "Akash",            studentClass: "12" },
+        { slNo: 54, id: "st_54", block: "D", roomNo: "21", name: "Pranav",           studentClass: "11" },
+        { slNo: 55, id: "st_55", block: "D", roomNo: "21", name: "Devanandu",        studentClass: "11" },
+        { slNo: 56, id: "st_56", block: "D", roomNo: "22", name: "Muhammed M M",     studentClass: "12" },
+        { slNo: 57, id: "st_57", block: "D", roomNo: "22", name: "Adhil Shiyaz",     studentClass: "12" },
+        { slNo: 59, id: "st_59", block: "D", roomNo: "25", name: "Muhzin",           studentClass: "11" },
+        { slNo: 60, id: "st_60", block: "D", roomNo: "25", name: "Sebin",            studentClass: "11" },
+        { slNo: 61, id: "st_61", block: "D", roomNo: "25", name: "Sayed",            studentClass: "11" },
+        { slNo: 62, id: "st_62", block: "D", roomNo: "26", name: "Alen Biju",        studentClass: "11" },
+        { slNo: 63, id: "st_63", block: "D", roomNo: "26", name: "Unaiz",            studentClass: "11" },
+        { slNo: 64, id: "st_64", block: "D", roomNo: "26", name: "Rejin",            studentClass: "11" },
+        { slNo: 65, id: "st_65", block: "D", roomNo: "27", name: "Rohan Sooraj",     studentClass: "11" },
+        { slNo: 66, id: "st_66", block: "D", roomNo: "27", name: "Devadathan",       studentClass: "11" },
+        { slNo: 67, id: "st_67", block: "D", roomNo: "27", name: "Abhi Krishna",     studentClass: "11" },
+        { slNo: 68, id: "st_68", block: "D", roomNo: "28", name: "Alen Jose",        studentClass: "11" },
+        { slNo: 69, id: "st_69", block: "D", roomNo: "28", name: "Abel Mathew",      studentClass: "11" },
+        { slNo: 70, id: "st_70", block: "D", roomNo: "28", name: "Yaseen",           studentClass: "11" },
+        { id: "st_1797474471472", slNo: 71, name: "Vaishnav",        studentClass: "REPEATERS", batch: "", block: "A", roomNo: "12" },
+        { id: "st_1797487296386", slNo: 72, name: "Aadinath B S",    studentClass: "9th Std",   batch: "", block: "A", roomNo: "" },
+        { id: "st_1797487354854", slNo: 73, name: "Deekshith Sarma", studentClass: "11",        batch: "", block: "A", roomNo: "" },
+        { id: "st_1797489291888", slNo: 74, name: "Ameensha",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" },
+        { id: "st_1797489300254", slNo: 75, name: "Nabeel",          studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" },
+        { id: "st_1797489311837", slNo: 76, name: "Muhammad",        studentClass: "XII KPZ",   batch: "", block: "A", roomNo: "" }
       ],
       classes: ["7th Std", "8th Std", "9th Std", "10th Std", "11", "11 COM", "12", "12 COM", "REPEATERS", "XII KPZ", "XII STATE"],
       users: [
@@ -361,224 +179,40 @@
         { id: "u_security", name: "Security",     role: "Security", pin: "2222" },
         { id: "u_office",   name: "Office Staff", role: "Office",   pin: "3333" }
       ],
-      auditLogs: [],
       attendance: {},
       gate: [],
-      customReports: {},
-      settings: {
-        branding: JSON.parse(JSON.stringify(DEFAULT_BRANDING)),
-        classDisplayMap: JSON.parse(JSON.stringify(CLASS_DISPLAY_MAP)),
-        sheetsUrl: "https://script.google.com/macros/s/AKfycbyWz4EMcF818TLdQfiYE5n-qOWYBz2881W_LCzKgIWAQZx3w1oLCURWUYOl_T1v6cd0eQ/exec",
-        enabledCheckpoints: {
-          cp_8am: true,
-          cp_430pm: true,
-          cp_445pm: true,
-          cp_630pm: true,
-          cp_night: true
-        }
-      }
+      settings: { branding: JSON.parse(JSON.stringify(DEFAULT_BRANDING)), cloudEnabled: true }
     };
 
     const CHECKPOINTS = [
-      { id: 'cp_8am',   short: 'Morning Departure',   label: 'Morning Departure',           statuses: ['School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
-      { id: 'cp_430pm', short: 'School Bus Boarding', label: 'School Bus Boarding',         statuses: ['Boarded', 'Eduvila', 'Leave'] },
-      { id: 'cp_445pm', short: 'Hostel Entry',        label: 'Hostel Entry',                statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
-      { id: 'cp_630pm', short: 'Evening Study',       label: 'Evening School & Study Hall', statuses: ['Study Hall', 'School', 'Eduvila', 'Leave'] },
-      { id: 'cp_night', short: 'Night Roll Call',     label: 'Night Final Roll Call',       statuses: ['Present', 'Leave'] }
+      { id: 'cp_8am',   short: 'Morning',  label: 'Morning Departure',   statuses: ['School', 'Eduvila', 'Temp Eduvila', 'Leave'] },
+      { id: 'cp_430pm', short: 'Bus',      label: 'School Bus Boarding', statuses: ['Boarded', 'Eduvila', 'Leave'] },
+      { id: 'cp_445pm', short: 'Entry',    label: 'Hostel Entry',        statuses: ['Present', 'Eduvila', 'Pending', 'Leave'] },
+      { id: 'cp_630pm', short: 'Study',    label: 'Evening Study Hall',  statuses: ['Study Hall', 'School', 'Leave'] },
+      { id: 'cp_night', short: 'Night',    label: 'Night Roll Call',     statuses: ['Present', 'Leave'] }
     ];
 
-    const ADMIN_ONLY_TABS = ['directory', 'customize', 'settings', 'audit', 'sync'];
-
-    // Runtime state
     let state = loadState();
     let currentUser = null;
     let currentDate = todayISO();
     let activeTab = 'summary';
     let pushTimer = null;
     let autoPullTimer = null;
-    let searchFilter = '';
-    let classFilter = 'ALL';
-    let gateClassFilter = 'ALL';
-    let modalCpId = 'cp_8am';
-    let editingClassKey = null;
-    let confirmCallback = null;
-    const collapsedClassesSet = new Set();
-
-    // =========================================================================
-    // 2. ROLE-BASED ACCESS CONTROL (RBAC) HELPERS
-    // =========================================================================
-    function isAdmin() {
-      return !!(currentUser && String(currentUser.role).toLowerCase() === 'admin');
-    }
-
-    function requireAdmin(actionName) {
-      if (!isAdmin()) {
-        showToast('Admin access required for ' + (actionName || 'this action'), 'error');
-        return false;
-      }
-      return true;
-    }
-
-    // =========================================================================
-    // 3. BRANDING & LIVE THEME ENGINE
-    // =========================================================================
-    function getBranding() {
-      if (!state.settings) state.settings = {};
-      if (!state.settings.branding) state.settings.branding = clone(DEFAULT_BRANDING);
-      return Object.assign({}, DEFAULT_BRANDING, state.settings.branding);
-    }
-
-    function darkenHex(hex, percent) {
-      try {
-        const clean = String(hex).replace('#', '');
-        const num = parseInt(clean, 16);
-        const amt = Math.round(2.55 * percent);
-        const R = Math.max(0, (num >> 16) - amt);
-        const G = Math.max(0, ((num >> 8) & 0x00FF) - amt);
-        const B = Math.max(0, (num & 0x0000FF) - amt);
-        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
-      } catch (e) {
-        return '#051c36';
-      }
-    }
-
-    function applyBranding() {
-      const b = getBranding();
-      document.title = b.appName || DEFAULT_BRANDING.appName;
-      document.documentElement.style.setProperty('--bh-primary', b.primaryColor || '#072a4f');
-      document.documentElement.style.setProperty('--bh-primary-dark', darkenHex(b.primaryColor || '#072a4f', 18));
-      document.documentElement.style.setProperty('--bh-accent', b.accentColor || '#0284c7');
-      document.documentElement.style.setProperty('--bh-bg', b.bgColor || '#eef2f7');
-
-      const meta = document.getElementById('metaThemeColor');
-      if (meta) meta.setAttribute('content', b.primaryColor || '#072a4f');
-
-      const loginTitle = document.getElementById('loginAppTitle');
-      const loginSub = document.getElementById('loginAppSubtitle');
-      const headerTitle = document.getElementById('headerAppTitle');
-      if (loginTitle) loginTitle.textContent = b.appName;
-      if (loginSub) loginSub.textContent = b.subtitle;
-      if (headerTitle) headerTitle.textContent = b.appName;
-
-      const loginLogo = document.getElementById('loginLogoContainer');
-      const headerLogo = document.getElementById('headerLogoContainer');
-      const logoMarkup = b.logoUrl
-        ? `<img src="${esc(b.logoUrl)}" alt="Logo" class="w-full h-full object-cover" onerror="this.style.display='none';this.parentNode.textContent='${esc(b.logoText || 'B•H')}';" />`
-        : esc(b.logoText || 'B•H');
-
-      if (loginLogo) loginLogo.innerHTML = logoMarkup;
-      if (headerLogo) {
-        headerLogo.innerHTML = b.logoUrl
-          ? `<img src="${esc(b.logoUrl)}" alt="Logo" class="w-9 h-9 object-cover rounded-lg" onerror="this.style.display='none';this.parentNode.textContent='${esc(b.logoText || 'B•H')}';" />`
-          : esc(b.logoText || 'B•H');
-      }
-    }
-
-    // =========================================================================
-    // 4. STORAGE & UTILITY HELPERS
-    // =========================================================================
-    function todayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function fmtDate(iso) {
-      if (!iso) return '';
-      const [y, m, d] = iso.split('-');
-      return `${d}/${m}/${y}`;
-    }
 
     function clone(o) { return JSON.parse(JSON.stringify(o)); }
-
-    function esc(s) {
-      return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
-            if (!parsed.settings) parsed.settings = clone(DEFAULT_BACKUP.settings);
-            if (!parsed.settings.branding) parsed.settings.branding = clone(DEFAULT_BRANDING);
-            if (!parsed.settings.enabledCheckpoints) {
-              parsed.settings.enabledCheckpoints = clone(DEFAULT_BACKUP.settings.enabledCheckpoints);
-            }
-            if (!parsed.settings.classDisplayMap) {
-              parsed.settings.classDisplayMap = clone(CLASS_DISPLAY_MAP);
-            }
-            if (!parsed.customReports) parsed.customReports = {};
-            if (!parsed.attendance) parsed.attendance = {};
-            if (!Array.isArray(parsed.gate)) parsed.gate = [];
-            if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
-            if (!Array.isArray(parsed.users) || parsed.users.length === 0) parsed.users = clone(DEFAULT_BACKUP.users);
-            return parsed;
-          }
-        }
-      } catch (e) {}
-      return clone(DEFAULT_BACKUP);
-    }
-
-    function saveState(skipPush) {
-      state.updatedAt = new Date().toISOString();
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      if (!skipPush && state.settings && state.settings.sheetsUrl) {
-        clearTimeout(pushTimer);
-        setSyncStatus('syncing', 'Syncing...');
-        pushTimer = setTimeout(function () { pushToCloud(false); }, 2000);
-      }
-    }
-
-    function logAudit(actionType, details) {
-      if (!Array.isArray(state.auditLogs)) state.auditLogs = [];
-      const now = new Date();
-      state.auditLogs.unshift({
-        id: 'aud_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-        timestamp: now.toISOString(),
-        date: todayISO(),
-        time: now.toLocaleTimeString(),
-        userName: currentUser ? currentUser.name : 'System',
-        role: currentUser ? currentUser.role : 'System',
-        actionType: actionType,
-        details: details
-      });
-      if (state.auditLogs.length > 60) state.auditLogs = state.auditLogs.slice(0, 60);
-    }
+    function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function fmtDate(iso) { const [y,m,d] = (iso || '').split('-'); return d ? `${d}/${m}/${y}` : iso; }
+    function isAdmin() { return !!(currentUser && String(currentUser.role).toLowerCase() === 'admin'); }
 
     function showToast(msg, type) {
       const c = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const bg = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-[#0f172a]';
-      el.className = bg + ' text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg pointer-events-auto transition-opacity duration-300';
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-900';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg pointer-events-auto`;
       el.textContent = msg;
       c.appendChild(el);
-      setTimeout(function () {
-        el.style.opacity = '0';
-        setTimeout(function () { el.remove(); }, 300);
-      }, 2500);
-    }
-
-    function copyTextFallback(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg || 'Copied to clipboard!', 'success');
-      } catch (e) {
-        showToast('Could not copy automatically.', 'error');
-      }
-      document.body.removeChild(ta);
+      setTimeout(() => el.remove(), 2500);
     }
 
     function setSyncStatus(mode, text) {
@@ -589,32 +223,76 @@
       txt.textContent = text;
     }
 
-    function openConfirm(title, msg, cb) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = msg;
-      confirmCallback = cb;
-      document.getElementById('confirmModal').classList.remove('hidden');
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.students) && p.students.length) return Object.assign(clone(DEFAULT_BACKUP), p);
+        }
+      } catch (e) {}
+      return clone(DEFAULT_BACKUP);
     }
 
-    document.getElementById('confirmOkBtn').addEventListener('click', function () {
-      if (confirmCallback) confirmCallback();
-      confirmCallback = null;
-      closeModal('confirmModal');
-    });
-
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+    function saveState(skipPush) {
+      state.updatedAt = new Date().toISOString();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (!skipPush && state.settings && state.settings.cloudEnabled !== false) {
+        clearTimeout(pushTimer);
+        setSyncStatus('syncing', 'Syncing...');
+        pushTimer = setTimeout(() => pushToCloud(false), 1200);
+      }
     }
 
-    // =========================================================================
-    // 5. LOGIN / LOGOUT & AUTO-PULL LOOP
-    // =========================================================================
+    async function pushToCloud(showMsg) {
+      try {
+        setSyncStatus('syncing', 'Pushing...');
+        const payload = clone(state);
+        payload.updatedAt = new Date().toISOString();
+        const res = await fetch(FIREBASE_STATE_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncStatus('ok', 'Firebase Synced');
+        if (showMsg) showToast('Synced to Firebase!', 'success');
+      } catch (e) {
+        setSyncStatus('err', 'Sync Failed');
+        if (showMsg) showToast('Firebase push failed: ' + e.message, 'error');
+      }
+    }
+
+    async function pullFromCloud(showMsg) {
+      try {
+        setSyncStatus('syncing', 'Pulling...');
+        const res = await fetch(FIREBASE_STATE_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        if (!remote || !Array.isArray(remote.students)) {
+          setSyncStatus('ok', 'Firebase Empty');
+          if (showMsg) showToast('No cloud data yet. Tap Push Sync Now.', 'info');
+          return;
+        }
+        const localTime = Date.parse(state.updatedAt || 0) || 0;
+        const remoteTime = Date.parse(remote.updatedAt || 0) || 0;
+        if (showMsg || remoteTime > localTime) {
+          state = Object.assign(clone(DEFAULT_BACKUP), remote);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderNav();
+          renderTab();
+          if (showMsg) showToast('Pulled latest from Firebase!', 'success');
+        }
+        setSyncStatus('ok', 'Firebase Synced');
+      } catch (e) {
+        setSyncStatus('err', 'Pull Failed');
+        if (showMsg) showToast('Firebase pull failed: ' + e.message, 'error');
+      }
+    }
+
     function initLogin() {
-      applyBranding();
       const sel = document.getElementById('loginUser');
-      sel.innerHTML = state.users.map(function (u) {
-        return `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.role)})</option>`;
-      }).join('');
+      sel.innerHTML = state.users.map(u => `<option value="${esc(u.id)}">${esc(u.name)} (${esc(u.role)})</option>`).join('');
       document.getElementById('loginPin').value = '';
       document.getElementById('loginErr').classList.add('hidden');
     }
@@ -623,29 +301,17 @@
       e.preventDefault();
       const uid = document.getElementById('loginUser').value;
       const pin = document.getElementById('loginPin').value.trim();
-      const user = state.users.find(function (u) { return u.id === uid && u.pin === pin; });
+      const user = state.users.find(u => u.id === uid && u.pin === pin);
       const errEl = document.getElementById('loginErr');
-      if (!user) {
-        errEl.textContent = 'Invalid PIN. Try again.';
-        errEl.classList.remove('hidden');
-        return;
-      }
+      if (!user) { errEl.textContent = 'Invalid PIN.'; errEl.classList.remove('hidden'); return; }
       currentUser = user;
-      activeTab = 'summary';
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${user.name} (${user.role})`;
-      logAudit('LOGIN', `${user.name} (${user.role}) signed in.`);
-      saveState(true);
-      applyBranding();
       renderNav();
       renderTab();
       pullFromCloud(false);
       clearInterval(autoPullTimer);
-      autoPullTimer = setInterval(function () {
-        if (currentUser && state.settings && state.settings.sheetsUrl) {
-          pullFromCloud(false);
-        }
-      }, 20000);
+      autoPullTimer = setInterval(() => { if (currentUser) pullFromCloud(false); }, 15000);
     }
 
     function handleLogout() {
@@ -657,1583 +323,89 @@
 
     function onDateChange() {
       currentDate = document.getElementById('datePicker').value || todayISO();
-      if (currentUser) {
-        document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${currentUser.name} (${currentUser.role})`;
-      }
+      if (currentUser) document.getElementById('subRoleText').textContent = `${fmtDate(currentDate)} • ${currentUser.name} (${currentUser.role})`;
       renderTab();
-    }
-
-    // =========================================================================
-    // 6. NAVIGATION & ROLE-FILTERED TABS
-    // =========================================================================
-    function isCpEnabled(cpId) {
-      const map = (state.settings && state.settings.enabledCheckpoints) || {};
-      return map[cpId] !== false;
-    }
-
-    function getEnabledCheckpoints() {
-      return CHECKPOINTS.filter(function (cp) { return isCpEnabled(cp.id); });
     }
 
     function renderNav() {
       const nav = document.getElementById('mainNav');
-      const items = [{ id: 'summary', label: 'Summary' }];
-      getEnabledCheckpoints().forEach(function (cp) {
-        items.push({ id: cp.id, label: cp.short });
-      });
-      items.push({ id: 'gate', label: 'Gate Log' });
-
-      // STRICT RBAC: Only Admin sees management & customization tabs
-      if (isAdmin()) {
-        items.push(
-          { id: 'directory', label: 'Directory' },
-          { id: 'customize', label: '🎨 App Customization' },
-          { id: 'settings',  label: '⚙️ Settings' },
-          { id: 'audit',     label: 'Staff & Audit' },
-          { id: 'sync',      label: 'Reports & Sync' }
-        );
-      }
-
-      if (!items.some(function (i) { return i.id === activeTab; })) {
-        activeTab = 'summary';
-      }
-      nav.innerHTML = items.map(function (i) {
-        const cls = activeTab === i.id
-          ? 'bh-bg-accent text-white shadow-sm'
-          : 'text-slate-300 hover:bg-white/10 hover:text-white';
-        return `<button type="button" onclick="switchTab('${i.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${cls}">${i.label}</button>`;
-      }).join('');
+      const items = [{ id: 'summary', label: 'Summary' }]
+        .concat(CHECKPOINTS.map(c => ({ id: c.id, label: c.short })));
+      if (isAdmin()) items.push({ id: 'sync', label: 'Reports & Sync' });
+      nav.innerHTML = items.map(i => `<button type="button" onclick="switchTab('${i.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold ${activeTab === i.id ? 'bh-bg-accent text-white' : 'text-slate-300 hover:bg-white/10'}">${i.label}</button>`).join('');
     }
 
-    function switchTab(id) {
-      if (ADMIN_ONLY_TABS.includes(id) && !isAdmin()) {
-        showToast('Admin access required', 'error');
-        return;
-      }
-      activeTab = id;
-      renderNav();
+    function switchTab(id) { activeTab = id; renderNav(); renderTab(); }
+
+    function ensureDay(cpId) {
+      if (!state.attendance[currentDate]) state.attendance[currentDate] = {};
+      if (!state.attendance[currentDate][cpId]) state.attendance[currentDate][cpId] = {};
+      return state.attendance[currentDate][cpId];
+    }
+
+    function setStatus(cpId, stId, status) {
+      const att = ensureDay(cpId);
+      att[stId] = att[stId] === status ? '' : status;
+      saveState(false);
       renderTab();
+    }
+
+    function renderSummary() {
+      const cp = CHECKPOINTS[0];
+      const att = (state.attendance[currentDate] && state.attendance[currentDate][cp.id]) || {};
+      const marked = Object.values(att).filter(Boolean).length;
+      return `
+        <div class="space-y-4">
+          <div class="bh-hero-grad text-white rounded-2xl p-5 shadow-md">
+            <h2 class="text-xl font-extrabold">Bright Hostel Boys Attendance</h2>
+            <p class="text-xs text-sky-100 mt-1">${fmtDate(currentDate)} • Students: ${state.students.length} • ${cp.label} Marked: ${marked}/${state.students.length}</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            ${CHECKPOINTS.map(c => {
+              const a = (state.attendance[currentDate] && state.attendance[currentDate][c.id]) || {};
+              const cnt = Object.values(a).filter(Boolean).length;
+              return `<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="text-xs font-extrabold bh-text-primary">${c.label}</div>
+                <div class="text-2xl font-extrabold bh-text-accent mt-1">${cnt}/${state.students.length}</div>
+                <button type="button" onclick="switchTab('${c.id}')" class="mt-3 w-full py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">Open</button>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function renderCheckpoint(cpId) {
+      const cp = CHECKPOINTS.find(c => c.id === cpId);
+      const att = ensureDay(cpId);
+      const rows = state.students.map(s => {
+        const cur = att[s.id] || '';
+        return `<div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 bg-white">
+          <div><div class="text-sm font-bold text-slate-900">${esc(s.name)}</div><div class="text-[11px] text-slate-500">${esc(s.studentClass)} • Block ${esc(s.block || '-')} • Room ${esc(s.roomNo || '-')}</div></div>
+          <div class="flex flex-wrap gap-1.5">${cp.statuses.map(st => `<button type="button" onclick="setStatus('${cpId}','${s.id}','${st}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${cur === st ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200'}">${st}</button>`).join('')}</div>
+        </div>`;
+      }).join('');
+      return `<div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"><div class="p-4 font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</div>${rows}</div>`;
+    }
+
+    function renderSync() {
+      return `
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <h2 class="text-base font-extrabold bh-text-primary">Firebase Realtime Database Sync</h2>
+          <p class="text-xs text-slate-600 break-all">Endpoint: <b>${esc(FIREBASE_STATE_URL)}</b></p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="pushToCloud(true)" class="px-4 py-2.5 rounded-xl bh-bg-accent text-white text-xs font-bold">Push Sync Now</button>
+            <button type="button" onclick="pullFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Safe Pull Now</button>
+          </div>
+        </div>`;
     }
 
     function renderTab() {
       const main = document.getElementById('appMain');
-      if (ADMIN_ONLY_TABS.includes(activeTab) && !isAdmin()) {
-        activeTab = 'summary';
-      }
       if (activeTab === 'summary') main.innerHTML = renderSummary();
-      else if (CHECKPOINTS.some(function (c) { return c.id === activeTab; })) main.innerHTML = renderCheckpoint(activeTab);
-      else if (activeTab === 'gate') main.innerHTML = renderGate();
-      else if (activeTab === 'directory') main.innerHTML = renderDirectory();
-      else if (activeTab === 'customize') main.innerHTML = renderCustomization();
-      else if (activeTab === 'settings') main.innerHTML = renderSettings();
-      else if (activeTab === 'audit') main.innerHTML = renderAudit();
-      else if (activeTab === 'sync') main.innerHTML = renderSync();
+      else if (activeTab === 'sync' && isAdmin()) main.innerHTML = renderSync();
+      else main.innerHTML = renderCheckpoint(activeTab);
     }
 
-    // =========================================================================
-    // 7. CARRY-OVER ATTENDANCE ENGINE
-    // =========================================================================
-    function ensureDateAtt(dateIso) {
-      if (!state.attendance[dateIso]) state.attendance[dateIso] = {};
-      const priorDates = Object.keys(state.attendance).filter(function (d) { return d < dateIso; }).sort();
-      const prevDayObj = priorDates.length > 0 ? (state.attendance[priorDates[priorDates.length - 1]] || {}) : {};
-      let rollingSeed = {};
-      for (let j = CHECKPOINTS.length - 1; j >= 0; j--) {
-        const pMap = prevDayObj[CHECKPOINTS[j].id];
-        if (pMap && Object.keys(pMap).length > 0) {
-          rollingSeed = clone(pMap);
-          break;
-        }
-      }
-
-      CHECKPOINTS.forEach(function (cp) {
-        if (!state.attendance[dateIso][cp.id] || Object.keys(state.attendance[dateIso][cp.id]).length === 0) {
-          if (Object.keys(rollingSeed).length > 0) {
-            state.attendance[dateIso][cp.id] = clone(rollingSeed);
-          } else if (!state.attendance[dateIso][cp.id]) {
-            state.attendance[dateIso][cp.id] = {};
-          }
-        }
-        if (Object.keys(state.attendance[dateIso][cp.id]).length > 0) {
-          rollingSeed = clone(state.attendance[dateIso][cp.id]);
-        }
-      });
-      return state.attendance[dateIso];
-    }
-
-    function propagateCarryoverFrom(dateIso, fromCpIndex) {
-      if (!state.attendance[dateIso]) return;
-      const sortedDates = Object.keys(state.attendance).sort();
-      const startIdx = sortedDates.indexOf(dateIso);
-      if (startIdx < 0) return;
-
-      for (let dIdx = startIdx; dIdx < sortedDates.length; dIdx++) {
-        const dKey = sortedDates[dIdx];
-        const dayObj = state.attendance[dKey];
-        let carryMap = {};
-        if (dIdx === startIdx) {
-          carryMap = clone(dayObj[CHECKPOINTS[fromCpIndex].id] || {});
-          for (let cIdx = fromCpIndex + 1; cIdx < CHECKPOINTS.length; cIdx++) {
-            dayObj[CHECKPOINTS[cIdx].id] = clone(carryMap);
-          }
-        } else {
-          const prevDayObj = state.attendance[sortedDates[dIdx - 1]] || {};
-          for (let j = CHECKPOINTS.length - 1; j >= 0; j--) {
-            const pm = prevDayObj[CHECKPOINTS[j].id];
-            if (pm && Object.keys(pm).length > 0) {
-              carryMap = clone(pm);
-              break;
-            }
-          }
-          for (let cIdx = 0; cIdx < CHECKPOINTS.length; cIdx++) {
-            dayObj[CHECKPOINTS[cIdx].id] = clone(carryMap);
-          }
-        }
-      }
-    }
-
-    function syncCarryoverAfterEdit(cpId) {
-      const cpIdx = CHECKPOINTS.findIndex(function (c) { return c.id === cpId; });
-      if (cpIdx >= 0) propagateCarryoverFrom(currentDate, cpIdx);
-      for (let i = Math.max(0, cpIdx); i < CHECKPOINTS.length; i++) {
-        delete state.customReports[`${currentDate}__${CHECKPOINTS[i].id}`];
-      }
-    }
-
-    function countStatuses(cpId) {
-      const att = (state.attendance[currentDate] && state.attendance[currentDate][cpId]) || {};
-      const counts = { total: state.students.length, marked: 0, active: 0, school: 0, eduvila: 0, temp: 0, leave: 0, study: 0, boarded: 0, present: 0, pending: 0 };
-      state.students.forEach(function (s) {
-        const st = att[s.id] || '';
-        if (!st) return;
-        counts.marked++;
-        if (st === 'Leave' || st === 'Absent') counts.leave++;
-        else counts.active++;
-        if (st === 'School') counts.school++;
-        if (st === 'Eduvila') counts.eduvila++;
-        if (st === 'Temp Eduvila') counts.temp++;
-        if (st === 'Study Hall') counts.study++;
-        if (st === 'Boarded') counts.boarded++;
-        if (st === 'Present') counts.present++;
-        if (st === 'Pending') counts.pending++;
-      });
-      return counts;
-    }
-
-    // =========================================================================
-    // 8. SUMMARY DASHBOARD
-    // =========================================================================
-    function renderSummary() {
-      const b = getBranding();
-      const enabledCps = getEnabledCheckpoints();
-      const primaryCp = enabledCps[0] ? enabledCps[0].id : 'cp_8am';
-      const c = countStatuses(primaryCp);
-      const gateOut = (state.gate || []).filter(function (g) { return g.status === 'OUT'; }).length;
-
-      const heroButtons = [];
-      if (isAdmin()) {
-        heroButtons.push(`<button type="button" onclick="switchTab('customize')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">🎨 Customize App</button>`);
-        heroButtons.push(`<button type="button" onclick="switchTab('settings')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">⚙️ Settings</button>`);
-      }
-      if (enabledCps[0]) {
-        heroButtons.push(`<button type="button" onclick="switchTab('${enabledCps[0].id}')" class="px-3.5 py-2 rounded-xl bg-white bh-text-primary hover:bg-sky-50 text-xs font-extrabold shadow-sm transition">Take ${enabledCps[0].short}</button>`);
-      }
-
-      const cpCards = enabledCps.length ? enabledCps.map(function (cp) {
-        const cc = countStatuses(cp.id);
-        return `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col gap-2 shadow-sm">
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="text-xs font-extrabold bh-text-primary">${cp.label}</h4>
-              <button type="button" onclick="switchTab('${cp.id}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold bh-text-primary hover:bg-sky-50">Open →</button>
-            </div>
-            <div class="text-2xl font-extrabold bh-text-accent">${cc.active} <span class="text-xs font-semibold text-slate-400">/ ${cc.total}</span></div>
-            <div class="text-[11px] text-slate-500 font-medium">Leave: ${cc.leave} • Unmarked: ${cc.total - cc.marked}</div>
-            <button type="button" onclick="openWaPreview('${cp.id}')" class="w-full py-2 rounded-xl bh-bg-accent hover:opacity-90 text-white text-xs font-bold transition">📲 ${isAdmin() ? 'Preview & Edit Report' : 'View / Share Report'}</button>
-          </div>`;
-      }).join('') : `<div class="col-span-full bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">No checkpoints are enabled.${isAdmin() ? ' Go to <b>⚙️ Settings</b> to turn them on.' : ' Contact Admin to enable checkpoints.'}</div>`;
-
-      return `
-        <div class="space-y-4">
-          <div class="bh-hero-grad text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-lg sm:text-xl font-extrabold">${esc(b.appName)}</h2>
-              <p class="text-xs text-sky-100 mt-0.5">${fmtDate(currentDate)} • Signed in as <b>${esc(currentUser ? currentUser.name : '')} (${esc(currentUser ? currentUser.role : '')})</b></p>
-            </div>
-            <div class="flex flex-wrap gap-2">${heroButtons.join('')}</div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-            <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-bold uppercase text-slate-500">Total Students</div><div class="text-2xl font-extrabold bh-text-primary mt-1">${c.total}</div></div>
-            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-bold uppercase text-emerald-700">Present / Active</div><div class="text-2xl font-extrabold text-emerald-900 mt-1">${c.active}</div></div>
-            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-bold uppercase text-blue-700">Eduvila (Perm)</div><div class="text-2xl font-extrabold text-blue-900 mt-1">${c.eduvila}</div></div>
-            <div class="bg-orange-50 border border-orange-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-bold uppercase text-orange-700">Temp Eduvila</div><div class="text-2xl font-extrabold text-orange-900 mt-1">${c.temp}</div></div>
-            <div class="col-span-2 sm:col-span-1 bg-rose-50 border border-rose-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[10px] font-bold uppercase text-rose-700">Leave / Gate OUT</div><div class="text-2xl font-extrabold text-rose-900 mt-1">${c.leave} <span class="text-sm font-bold text-slate-400">/ ${gateOut}</span></div></div>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-extrabold bh-text-primary">Active Checkpoints (${enabledCps.length})</h3>
-              ${isAdmin() ? `<button type="button" onclick="switchTab('settings')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold bh-text-primary">Enable / Disable Checkpoints</button>` : ''}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">${cpCards}</div>
-          </div>
-        </div>`;
-    }
-
-    // =========================================================================
-    // 9. CHECKPOINT ROLL CALL (STRICT COLOR CODING + ACCORDION + RBAC REPORT)
-    // =========================================================================
-    function getStatusBtnClass(st, active) {
-      if (!active) return 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
-      if (st === 'School' || st === 'Boarded' || st === 'Present' || st === 'Study Hall') {
-        return 'bg-[#15803d] text-white border-[#15803d] shadow-sm';
-      }
-      if (st === 'Leave') {
-        return 'bg-yellow-400 text-slate-900 border-yellow-600 shadow-sm';
-      }
-      if (st === 'Pending' || st === 'Missing') {
-        return 'bg-[#b91c1c] text-white border-[#b91c1c] shadow-sm';
-      }
-      if (st === 'Eduvila') {
-        return 'bg-blue-100 text-blue-800 border-blue-400';
-      }
-      if (st === 'Temp Eduvila') {
-        return 'bg-orange-100 text-orange-800 border-orange-400';
-      }
-      return 'bg-slate-200 text-slate-800 border-slate-400';
-    }
-
-    function toggleClassAccordion(cpId, clKey) {
-      const key = `${cpId}__${clKey}`;
-      if (collapsedClassesSet.has(key)) collapsedClassesSet.delete(key);
-      else collapsedClassesSet.add(key);
-      renderTab();
-    }
-
-    function expandAllClasses(cpId) {
-      state.classes.forEach(function (cl) { collapsedClassesSet.delete(`${cpId}__${cl}`); });
-      renderTab();
-    }
-
-    function collapseAllClasses(cpId) {
-      state.classes.forEach(function (cl) { collapsedClassesSet.add(`${cpId}__${cl}`); });
-      renderTab();
-    }
-
-    function renderCheckpoint(cpId) {
-      const cp = CHECKPOINTS.find(function (c) { return c.id === cpId; });
-      const att = ensureDateAtt(currentDate)[cpId];
-      const counts = countStatuses(cpId);
-      const defaultMark = cp.statuses[0];
-      const reportKey = `${currentDate}__${cpId}`;
-      const currentReportText = state.customReports[reportKey] !== undefined
-        ? state.customReports[reportKey]
-        : generateWaReport(cpId);
-      const adminMode = isAdmin();
-
-      const classesOpts = ['ALL'].concat(state.classes).map(function (cl) {
-        return `<option value="${esc(cl)}" ${classFilter === cl ? 'selected' : ''}>${cl === 'ALL' ? 'All Classes' : esc(formatClassName(cl))}</option>`;
-      }).join('');
-      const filteredClasses = classFilter === 'ALL' ? state.classes : [classFilter];
-
-      const blocks = filteredClasses.map(function (cl) {
-        const sts = state.students.filter(function (s) {
-          return s.studentClass === cl && (!searchFilter || s.name.toLowerCase().includes(searchFilter.toLowerCase()));
-        });
-        if (!sts.length) return '';
-        const isCollapsed = collapsedClassesSet.has(`${cpId}__${cl}`);
-        const displayCl = formatClassName(cl);
-        const safeCl = cl.replace(/'/g, "\\'");
-
-        const rows = sts.map(function (s) {
-          const cur = att[s.id] || '';
-          let rowTone = 'bg-white';
-          if (cur === 'School' || cur === 'Boarded' || cur === 'Present' || cur === 'Study Hall') rowTone = 'bg-emerald-50/70';
-          else if (cur === 'Leave') rowTone = 'bg-yellow-50';
-          else if (cur === 'Pending' || cur === 'Missing') rowTone = 'bg-rose-50';
-
-          const btns = cp.statuses.map(function (st) {
-            return `<button type="button" onclick="setStatus('${cpId}','${s.id}','${st}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${getStatusBtnClass(st, cur === st)}">${st}</button>`;
-          }).join('');
-          return `
-            <div class="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-slate-100 ${rowTone}">
-              <div class="min-w-0">
-                <div class="text-sm font-bold text-slate-900">${esc(s.name)}</div>
-                <div class="text-[11px] text-slate-500">SL ${s.slNo || '-'} • Block ${esc(s.block || '-')} • Room ${esc(s.roomNo || '-')}</div>
-              </div>
-              <div class="flex flex-wrap gap-1.5">${btns}</div>
-            </div>`;
-        }).join('');
-
-        return `
-          <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-            <div onclick="toggleClassAccordion('${cpId}','${safeCl}')" role="button" tabindex="0"
-              class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200/70 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none transition">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-6 h-6 rounded-md bg-white border border-slate-200 bh-text-primary text-xs font-extrabold inline-flex items-center justify-center">${isCollapsed ? '▶' : '▼'}</span>
-                <strong class="text-sm font-extrabold bh-text-primary">${esc(displayCl)} (${sts.length})</strong>
-              </div>
-              <div class="flex gap-1.5 shrink-0" onclick="event.stopPropagation()">
-                <button type="button" onclick="markClassAll('${cpId}','${safeCl}','${defaultMark}')"
-                  class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 text-[11px] font-bold hover:bg-emerald-50">All ${defaultMark}</button>
-                <button type="button" onclick="markClassAll('${cpId}','${safeCl}','Leave')"
-                  class="px-2.5 py-1 rounded-lg bg-white border border-yellow-400 text-yellow-900 text-[11px] font-bold hover:bg-yellow-50">All Leave</button>
-              </div>
-            </div>
-            <div class="${isCollapsed ? 'hidden' : ''}">${rows}</div>
-          </div>`;
-      }).join('');
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold bh-text-primary">${cp.label} — ${fmtDate(currentDate)}</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Active: <b>${counts.active}/${counts.total}</b> • Leave: <b>${counts.leave}</b> • Unmarked: <b>${counts.total - counts.marked}</b></p>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="openWaPreview('${cpId}')" class="px-3.5 py-2 rounded-xl bh-bg-accent hover:opacity-90 text-white text-xs font-bold transition">📲 ${adminMode ? 'Preview & Edit Modal' : 'View Report Modal'}</button>
-                ${adminMode ? `<button type="button" onclick="resetCheckpoint('${cpId}')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">↺ Reset Checkpoint</button>` : ''}
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-2 items-center">
-              <input placeholder="Search student..." value="${esc(searchFilter)}" oninput="searchFilter=this.value;renderTab();"
-                class="flex-1 min-w-[160px] px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              <select onchange="classFilter=this.value;renderTab();" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">${classesOpts}</select>
-              <button type="button" onclick="expandAllClasses('${cpId}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 bh-text-primary border border-slate-300 text-xs font-bold transition">▼ Expand All</button>
-              <button type="button" onclick="collapseAllClasses('${cpId}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 bh-text-primary border border-slate-300 text-xs font-bold transition">▶ Collapse All</button>
-              <button type="button" onclick="markAllUnmarked('${cpId}','${defaultMark}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Fill Unmarked → ${defaultMark}</button>
-            </div>
-          </div>
-
-          <div class="space-y-3">${blocks || '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200">No students match your filter.</div>'}</div>
-
-          <!-- Inline WhatsApp Report Box (Editable for Admin, Read-Only for Non-Admin) -->
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-extrabold bh-text-primary">${adminMode ? '✏️ Preview &amp; Edit Report' : '📄 WhatsApp Report Preview (Read-Only)'} — ${cp.label}</h3>
-                <p class="text-[11px] text-slate-500">${adminMode ? 'Edit text directly before copying or sharing to WhatsApp.' : 'Copy or share directly to WhatsApp. Editing is restricted to Admin.'}</p>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${adminMode ? `<button type="button" onclick="refreshInlineReport('${cpId}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 bh-text-primary border border-slate-300 text-xs font-bold">↺ Regenerate</button>` : ''}
-                <button type="button" onclick="copyInlineReport('${cpId}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📋 Copy</button>
-                <button type="button" onclick="shareInlineReport('${cpId}')" class="px-3 py-1.5 rounded-lg bh-bg-accent hover:opacity-90 text-white text-xs font-bold">📲 Share to WhatsApp</button>
-              </div>
-            </div>
-            <textarea id="inlineReport_${cpId}" ${adminMode ? `oninput="onInlineReportEdit('${cpId}', this.value)"` : 'readonly'} rows="14"
-              class="w-full p-3.5 text-xs sm:text-sm font-mono bg-[#0f172a] text-slate-100 rounded-xl border border-slate-700 leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500">${esc(currentReportText)}</textarea>
-          </div>
-        </div>`;
-    }
-
-    function onInlineReportEdit(cpId, val) {
-      if (!isAdmin()) return;
-      state.customReports[`${currentDate}__${cpId}`] = val;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function refreshInlineReport(cpId) {
-      if (!requireAdmin('regenerating report')) return;
-      delete state.customReports[`${currentDate}__${cpId}`];
-      saveState(true);
-      renderTab();
-      showToast('Report regenerated from current attendance', 'success');
-    }
-
-    function copyInlineReport(cpId) {
-      const ta = document.getElementById(`inlineReport_${cpId}`);
-      copyTextFallback(ta ? ta.value : generateWaReport(cpId), 'Report copied!');
-    }
-
-    function shareInlineReport(cpId) {
-      const ta = document.getElementById(`inlineReport_${cpId}`);
-      const txt = ta ? ta.value : generateWaReport(cpId);
-      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
-    }
-
-    function setStatus(cpId, stId, status) {
-      const att = ensureDateAtt(currentDate)[cpId];
-      att[stId] = (att[stId] === status) ? '' : status;
-      syncCarryoverAfterEdit(cpId);
-      saveState();
-      renderTab();
-    }
-
-    function markClassAll(cpId, cl, status) {
-      const att = ensureDateAtt(currentDate)[cpId];
-      state.students.filter(function (s) { return s.studentClass === cl; }).forEach(function (s) { att[s.id] = status; });
-      syncCarryoverAfterEdit(cpId);
-      logAudit('BULK', `Marked ${formatClassName(cl)} as ${status} at ${cpId}`);
-      saveState();
-      renderTab();
-    }
-
-    function markAllUnmarked(cpId, status) {
-      const att = ensureDateAtt(currentDate)[cpId];
-      state.students.forEach(function (s) { if (!att[s.id]) att[s.id] = status; });
-      syncCarryoverAfterEdit(cpId);
-      logAudit('BULK', `Filled unmarked as ${status} at ${cpId}`);
-      saveState();
-      renderTab();
-    }
-
-    function resetCheckpoint(cpId) {
-      if (!requireAdmin('resetting checkpoint')) return;
-      const cp = CHECKPOINTS.find(function (c) { return c.id === cpId; });
-      openConfirm('Reset Checkpoint', `Reset all markings & custom report for ${cp.label} on ${fmtDate(currentDate)}?`, function () {
-        if (state.attendance[currentDate]) state.attendance[currentDate][cpId] = {};
-        delete state.customReports[`${currentDate}__${cpId}`];
-        logAudit('RESET', `Reset ${cp.label} on ${fmtDate(currentDate)}`);
-        saveState();
-        renderTab();
-        showToast('Checkpoint reset');
-      });
-    }
-
-    // =========================================================================
-    // 10. WHATSAPP REPORT GENERATOR
-    // =========================================================================
-    function generateWaReport(cpId) {
-      const b = getBranding();
-      const cp = CHECKPOINTS.find(function (c) { return c.id === cpId; });
-      const att = (state.attendance[currentDate] && state.attendance[currentDate][cpId]) || {};
-      const header = (b.reportHeader || '*🙋‍♂️  Bright Hostel Boys Attendance*').trim();
-      const footer = b.reportFooter ? `\n\n${b.reportFooter.trim()}` : '';
-      const totalStudents = state.students.length;
-
-      const byClass = {};
-      state.classes.forEach(function (cl) { byClass[cl] = []; });
-      state.students.forEach(function (s) {
-        if (!byClass[s.studentClass]) byClass[s.studentClass] = [];
-        byClass[s.studentClass].push(s);
-      });
-
-      // School Bus Boarding: Boarded count and class-wise names ONLY (no Missing, no Leave)
-      if (cpId === 'cp_430pm') {
-        let totalBoarded = 0;
-        const classBlocks = [];
-        Object.keys(byClass).forEach(function (cl) {
-          const sts = byClass[cl];
-          const boarded = sts.filter(function (s) { return att[s.id] === 'Boarded'; });
-          totalBoarded += boarded.length;
-          if (boarded.length > 0) {
-            const lines = boarded.map(function (s, idx) { return `🟢 ${idx + 1}. ${s.name}`; }).join('\n');
-            classBlocks.push(`*${formatClassName(cl)}* — ${boarded.length}/${sts.length}\n${lines}`);
-          }
-        });
-        return `${header}\n📅 Date: ${fmtDate(currentDate)} | ${cp.label}\n*Total Boarded - ${totalBoarded}/${totalStudents}*\n\n${classBlocks.join('\n\n') || '*(No students marked Boarded yet)*'}${footer}`;
-      }
-
-      // Hostel Entry: Conditional Pending Arrivals (hidden when 0) + Active Gate OUT
-      if (cpId === 'cp_445pm') {
-        let totalPresent = 0;
-        const pendingList = [];
-        const leaveByClass = {};
-        const classBlocks = [];
-
-        Object.keys(byClass).forEach(function (cl) {
-          const sts = byClass[cl];
-          const present = sts.filter(function (s) { return att[s.id] === 'Present'; });
-          const edu = sts.filter(function (s) { return att[s.id] === 'Eduvila'; });
-          const pend = sts.filter(function (s) { return att[s.id] === 'Pending'; });
-          const leaves = sts.filter(function (s) { return att[s.id] === 'Leave' || att[s.id] === 'Absent'; });
-
-          totalPresent += present.length;
-          pend.forEach(function (s) { pendingList.push(`${s.name} (${formatClassName(cl)})`); });
-          if (leaves.length) leaveByClass[cl] = leaves;
-
-          const shown = present.concat(edu);
-          if (shown.length > 0) {
-            const lines = shown.map(function (s, idx) {
-              const ico = att[s.id] === 'Eduvila' ? '🔵' : '🟢';
-              const tag = att[s.id] === 'Eduvila' ? ' (Eduvila)' : '';
-              return `${ico} ${idx + 1}. ${s.name}${tag}`;
-            }).join('\n');
-            classBlocks.push(`*${formatClassName(cl)}* — ${shown.length}/${sts.length}\n${lines}`);
-          }
-        });
-
-        const totalLeaves = Object.values(leaveByClass).reduce(function (a, b) { return a + b.length; }, 0);
-        const leaveBlocks = Object.keys(leaveByClass).map(function (cl) {
-          const lines = leaveByClass[cl].map(function (s, idx) { return `🟡 ${idx + 1}. ${s.name} (Leave)`; }).join('\n');
-          return `*${formatClassName(cl)}*\n${lines}`;
-        }).join('\n\n');
-
-        let pendingLineTop = '';
-        let pendingSection = '';
-        if (pendingList.length > 0) {
-          pendingLineTop = `\n⏳ Pending Arrivals: ${pendingList.length}`;
-          const pendText = pendingList.map(function (p, i) { return `⏳ ${i + 1}. ${p}`; }).join('\n');
-          pendingSection = `\n\n━━━━━━━━━━━━━━━━━━\n*Pending Arrivals*\nTotal - ${pendingList.length}\n${pendText}`;
-        }
-
-        let gateSection = '';
-        const outs = (state.gate || []).filter(function (g) { return g.status === 'OUT'; });
-        if (outs.length > 0) {
-          gateSection = `\n\n*🚪 Gate OUT (Active: ${outs.length})*\n` + outs.map(function (g) {
-            return `• ${g.studentName} (${formatClassName(g.studentClass)}) — ${g.reason}`;
-          }).join('\n');
-        }
-
-        return `${header}\n📅 Date: ${fmtDate(currentDate)} | ${cp.label}\n*Total Present in Hostel - ${totalPresent}/${totalStudents}*${pendingLineTop}\n\n${classBlocks.join('\n\n') || '*(No entries yet)*'}${pendingSection}${gateSection}\n\n━━━━━━━━━━━━━━━━━━\n*Leave Report*\nTotal - ${totalLeaves}/${totalStudents}\n\n${leaveBlocks || '*(None)*'}${footer}`;
-      }
-
-      // Morning Departure, Evening School & Study Hall, Night Final Roll Call
-      let totalActive = 0;
-      let totalEdu = 0;
-      let totalMain = 0;
-      const leaveByClass = {};
-      const classBlocks = [];
-
-      Object.keys(byClass).forEach(function (cl) {
-        const sts = byClass[cl];
-        const active = [];
-        const leaves = [];
-        sts.forEach(function (s) {
-          const st = att[s.id] || '';
-          if (!st) return;
-          if (st === 'Leave' || st === 'Absent') leaves.push(s);
-          else {
-            active.push({ s: s, st: st });
-            totalActive++;
-            if (st === 'Eduvila') totalEdu++;
-            else totalMain++;
-          }
-        });
-        if (leaves.length) leaveByClass[cl] = leaves;
-        if (active.length) {
-          const lines = active.map(function (x, idx) {
-            const ico = x.st === 'Eduvila' ? '🔵' : x.st === 'Temp Eduvila' ? '🟠' : x.st === 'Study Hall' ? '🟣' : '🟢';
-            const suffix = (x.st === 'Eduvila' || x.st === 'Temp Eduvila') ? ` (${x.st})` : '';
-            return `${ico} ${idx + 1}. ${x.s.name}${suffix}`;
-          }).join('\n');
-          classBlocks.push(`*${formatClassName(cl)}* — ${active.length}/${sts.length}\n${lines}`);
-        }
-      });
-
-      const totalLeaves = Object.values(leaveByClass).reduce(function (a, b) { return a + b.length; }, 0);
-      const leaveBlocks = Object.keys(leaveByClass).map(function (cl) {
-        const lines = leaveByClass[cl].map(function (s, idx) { return `🟡 ${idx + 1}. ${s.name} (Leave)`; }).join('\n');
-        return `*${formatClassName(cl)}*\n${lines}`;
-      }).join('\n\n');
-
-      let gateSection = '';
-      const outs = (state.gate || []).filter(function (g) { return g.status === 'OUT'; });
-      if (outs.length > 0 && cpId !== 'cp_430pm') {
-        gateSection = `\n\n*🚪 Gate OUT (Active: ${outs.length})*\n` + outs.map(function (g) {
-          return `• ${g.studentName} (${formatClassName(g.studentClass)}) — ${g.reason}`;
-        }).join('\n');
-      }
-
-      const mainLabel = cpId === 'cp_630pm' ? 'Study Hall / School' : cpId === 'cp_night' ? 'Hostel' : 'School';
-      return `${header}\n📅 Date: ${fmtDate(currentDate)} | ${cp.label}\n*Total Present - ${totalActive}/${totalStudents}*\n\n${classBlocks.join('\n\n') || '*(No entries yet)*'}\n\n━━━━━━━━━━━━━━━━━━\n${totalEdu} Students at Eduvila\n${totalMain} Students at ${mainLabel}${gateSection}\n\n*Leave Report*\nTotal - ${totalLeaves}/${totalStudents}\n\n${leaveBlocks || '*(None)*'}${footer}`;
-    }
-
-    function openWaPreview(cpId) {
-      modalCpId = cpId;
-      const adminMode = isAdmin();
-      const cp = CHECKPOINTS.find(function (c) { return c.id === cpId; });
-      const key = `${currentDate}__${cpId}`;
-      const text = state.customReports[key] !== undefined ? state.customReports[key] : generateWaReport(cpId);
-      document.getElementById('waModalTitle').textContent = `${adminMode ? 'Preview & Edit' : 'Report Preview'} — ${cp.label}`;
-      document.getElementById('waModalLabel').textContent = adminMode
-        ? 'Edit Report Before Copying / Sharing'
-        : 'Read-Only Preview (Copy or Share to WhatsApp)';
-      const ta = document.getElementById('waModalTextarea');
-      ta.value = text;
-      ta.readOnly = !adminMode;
-      ta.oninput = adminMode ? function () {
-        state.customReports[key] = ta.value;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      } : null;
-      document.getElementById('waRegenBtn').classList.toggle('hidden', !adminMode);
-      document.getElementById('waModal').classList.remove('hidden');
-    }
-
-    function regenerateModalReport() {
-      if (!requireAdmin('regenerating report')) return;
-      const key = `${currentDate}__${modalCpId}`;
-      delete state.customReports[key];
-      saveState(true);
-      document.getElementById('waModalTextarea').value = generateWaReport(modalCpId);
-      if (activeTab === modalCpId) renderTab();
-      showToast('Regenerated from attendance', 'success');
-    }
-
-    function copyModalReport() {
-      copyTextFallback(document.getElementById('waModalTextarea').value, 'Report copied to clipboard!');
-    }
-
-    function shareModalReport() {
-      window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('waModalTextarea').value)}`, '_blank', 'noopener');
-    }
-
-    // =========================================================================
-    // 11. GATE LOG (CLASS FILTER DROPDOWN — NO RESET FOR NON-ADMIN)
-    // =========================================================================
-    function onGateClassChange(val) {
-      gateClassFilter = val;
-      const sel = document.getElementById('gateStudent');
-      if (!sel) return;
-      const filtered = val === 'ALL' ? state.students : state.students.filter(function (s) { return s.studentClass === val; });
-      sel.innerHTML = filtered.length
-        ? filtered.map(function (s) { return `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatClassName(s.studentClass))})</option>`; }).join('')
-        : `<option value="">No students in class</option>`;
-    }
-
-    function renderGate() {
-      const classOpts = ['ALL'].concat(state.classes).map(function (cl) {
-        return `<option value="${esc(cl)}" ${gateClassFilter === cl ? 'selected' : ''}>${cl === 'ALL' ? 'All Classes' : esc(formatClassName(cl))}</option>`;
-      }).join('');
-      const filteredStudents = gateClassFilter === 'ALL'
-        ? state.students
-        : state.students.filter(function (s) { return s.studentClass === gateClassFilter; });
-      const studentOpts = filteredStudents.length
-        ? filteredStudents.map(function (s) { return `<option value="${esc(s.id)}">${esc(s.name)} (${esc(formatClassName(s.studentClass))})</option>`; }).join('')
-        : `<option value="">No students in class</option>`;
-
-      const rows = (state.gate || []).map(function (g, idx) {
-        const badgeCls = g.status === 'OUT' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700';
-        const actionCell = g.status === 'OUT'
-          ? `<button type="button" onclick="markGateIn(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Mark IN</button>`
-          : `<span class="text-xs text-slate-500">${esc(g.inTime || '-')}</span>`;
-        return `
-          <tr class="border-t border-slate-100 hover:bg-slate-50">
-            <td class="py-2.5 px-3"><strong class="text-slate-900">${esc(g.studentName)}</strong><br><span class="text-[11px] text-slate-500">${esc(formatClassName(g.studentClass))}</span></td>
-            <td class="py-2.5 px-3 text-slate-700">${esc(g.reason)}</td>
-            <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${esc(g.outTime)}</td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badgeCls}">${g.status}</span></td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${actionCell}</td>
-          </tr>`;
-      }).join('');
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-extrabold bh-text-primary">Log Gate OUT</h2>
-              ${isAdmin() ? `<button type="button" onclick="resetGateLog()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">↺ Reset Gate Log</button>` : ''}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              <select id="gateClassSelect" onchange="onGateClassChange(this.value)" class="px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl">${classOpts}</select>
-              <select id="gateStudent" class="px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl">${studentOpts}</select>
-              <input id="gateReason" placeholder="Reason (Medical / Outing / Home)" class="px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
-              <button type="button" onclick="logGateOut()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold whitespace-nowrap transition">Log Gate OUT</button>
-            </div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
-              <h3 class="text-sm font-extrabold bh-text-primary">Gate Log Entries (${(state.gate || []).length})</h3>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
-                  <tr><th class="py-2 px-3">Student</th><th class="py-2 px-3">Reason</th><th class="py-2 px-3">Out Time</th><th class="py-2 px-3">Status</th><th class="py-2 px-3">Action</th></tr>
-                </thead>
-                <tbody>${rows || '<tr><td colspan="5" class="py-6 text-center text-slate-400">No gate entries yet.</td></tr>'}</tbody>
-              </table>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function logGateOut() {
-      const sid = document.getElementById('gateStudent').value;
-      const reason = document.getElementById('gateReason').value.trim() || 'Outing';
-      const s = state.students.find(function (x) { return x.id === sid; });
-      if (!s) return showToast('Select a student', 'error');
-      state.gate.unshift({
-        id: 'g_' + Date.now(), studentId: s.id, studentName: s.name, studentClass: s.studentClass,
-        reason: reason, status: 'OUT', date: currentDate, outTime: new Date().toLocaleTimeString(), inTime: ''
-      });
-      CHECKPOINTS.forEach(function (cp) { delete state.customReports[`${currentDate}__${cp.id}`]; });
-      logAudit('GATE', `Gate OUT (${reason}) logged for ${s.name}`);
-      saveState(); renderTab(); showToast('Gate OUT logged', 'success');
-    }
-
-    function markGateIn(idx) {
-      state.gate[idx].status = 'IN';
-      state.gate[idx].inTime = new Date().toLocaleTimeString();
-      CHECKPOINTS.forEach(function (cp) { delete state.customReports[`${currentDate}__${cp.id}`]; });
-      logAudit('GATE', `Gate IN logged for ${state.gate[idx].studentName}`);
-      saveState(); renderTab(); showToast('Marked IN', 'success');
-    }
-
-    function resetGateLog() {
-      if (!requireAdmin('resetting gate log')) return;
-      openConfirm('Reset Gate Log', 'Clear all Gate Log entries?', function () {
-        state.gate = [];
-        CHECKPOINTS.forEach(function (cp) { delete state.customReports[`${currentDate}__${cp.id}`]; });
-        logAudit('RESET', 'Cleared Gate Log');
-        saveState(); renderTab(); showToast('Gate log cleared');
-      });
-    }
-
-    // =========================================================================
-    // 12. CLASS-WISE DIRECTORY & CLASS NAME EDITOR (ADMIN ONLY)
-    // =========================================================================
-    function getAllDirectoryClasses() {
-      const set = new Set(state.classes || []);
-      (state.students || []).forEach(function (s) {
-        if (s.studentClass) set.add(s.studentClass);
-      });
-      return Array.from(set);
-    }
-
-    function renderDirectory() {
-      if (!isAdmin()) return '';
-      const allClasses = getAllDirectoryClasses();
-      const classCards = allClasses.map(function (cl) {
-        const sts = state.students.filter(function (s) { return s.studentClass === cl; });
-        const displayCl = formatClassName(cl);
-        const safeCl = cl.replace(/'/g, "\\'");
-        const isEditing = editingClassKey === cl;
-
-        const rightControls = isEditing
-          ? `<div class="flex items-center gap-1.5 flex-wrap">
-               <input id="editClassInput_${encodeURIComponent(cl)}" value="${esc(displayCl)}"
-                 onkeydown="if(event.key==='Enter')saveClassNameEdit('${safeCl}')"
-                 class="px-2.5 py-1 text-xs font-bold border-2 border-sky-500 rounded-lg bg-white bh-text-primary focus:outline-none" />
-               <button type="button" onclick="saveClassNameEdit('${safeCl}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">✓ Save</button>
-               <button type="button" onclick="cancelClassNameEdit()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold">✕ Cancel</button>
-             </div>`
-          : `<div class="flex items-center gap-1.5 flex-wrap">
-               <button type="button" onclick="startClassNameEdit('${safeCl}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-50 border border-slate-300 bh-text-primary text-xs font-bold">✏️ Edit Class Name</button>
-               <button type="button" onclick="deleteClass('${safeCl}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Delete Class</button>
-             </div>`;
-
-        const studentRows = sts.length > 0 ? sts.map(function (s) {
-          return `
-            <tr class="border-t border-slate-100 hover:bg-slate-50">
-              <td class="py-2 px-3 text-slate-500 w-12">${s.slNo || '-'}</td>
-              <td class="py-2 px-3 font-bold text-slate-900">${esc(s.name)}</td>
-              <td class="py-2 px-3 text-slate-500 w-28">${esc(s.block || '-')} / ${esc(s.roomNo || '-')}</td>
-              <td class="py-2 px-3 whitespace-nowrap w-28">
-                <button type="button" onclick="openEditStudent('${s.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
-                <button type="button" onclick="deleteStudent('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Del</button>
-              </td>
-            </tr>`;
-        }).join('') : `<tr><td colspan="4" class="py-4 px-3 text-slate-400 text-xs">No students assigned to this class yet.</td></tr>`;
-
-        return `
-          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
-            <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <strong class="text-sm font-extrabold bh-text-primary">${esc(displayCl)}</strong>
-                <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">${sts.length} Students</span>
-              </div>
-              ${rightControls}
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
-                  <tr><th class="py-2 px-3">SL</th><th class="py-2 px-3">Student Name</th><th class="py-2 px-3">Block / Room</th><th class="py-2 px-3">Action</th></tr>
-                </thead>
-                <tbody>${studentRows}</tbody>
-              </table>
-            </div>
-          </div>`;
-      }).join('');
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold bh-text-primary">Class-Wise Student Directory (${state.students.length} Students • ${allClasses.length} Classes)</h2>
-                <p class="text-xs text-slate-500">Admin-only view. Rename any class inline or manage student records.</p>
-              </div>
-              <button type="button" onclick="openAddStudent()" class="px-3.5 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">+ Add Student</button>
-            </div>
-            <div class="flex gap-2">
-              <input id="newClassName" placeholder="Add new class (e.g. CLASS 6)" class="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
-              <button type="button" onclick="addClass()" class="px-4 py-2 rounded-xl bh-bg-primary text-white text-xs font-bold">+ Add Class</button>
-            </div>
-          </div>
-          <div class="space-y-3">${classCards}</div>
-        </div>`;
-    }
-
-    function startClassNameEdit(clKey) {
-      if (!requireAdmin('renaming class')) return;
-      editingClassKey = clKey;
-      renderTab();
-      setTimeout(function () {
-        const inp = document.getElementById('editClassInput_' + encodeURIComponent(clKey));
-        if (inp) { inp.focus(); inp.select(); }
-      }, 30);
-    }
-
-    function cancelClassNameEdit() {
-      editingClassKey = null;
-      renderTab();
-    }
-
-    function saveClassNameEdit(oldKey) {
-      if (!requireAdmin('renaming class')) return;
-      const inp = document.getElementById('editClassInput_' + encodeURIComponent(oldKey));
-      if (!inp) return;
-      const newName = inp.value.trim();
-      if (!newName) return showToast('Enter a valid class name', 'error');
-
-      if (!state.settings.classDisplayMap) state.settings.classDisplayMap = clone(CLASS_DISPLAY_MAP);
-      state.settings.classDisplayMap[oldKey] = newName;
-      state.settings.classDisplayMap[newName] = newName;
-
-      if (!state.classes.includes(oldKey)) state.classes.push(oldKey);
-      state.classes = state.classes.map(function (c) { return c === oldKey ? newName : c; });
-      state.students.forEach(function (s) {
-        if (s.studentClass === oldKey) s.studentClass = newName;
-      });
-      (state.gate || []).forEach(function (g) {
-        if (g.studentClass === oldKey) g.studentClass = newName;
-      });
-      if (classFilter === oldKey) classFilter = newName;
-      if (gateClassFilter === oldKey) gateClassFilter = newName;
-      state.customReports = {};
-      editingClassKey = null;
-      logAudit('CLASS_EDIT', `Renamed class "${oldKey}" to "${newName}"`);
-      saveState();
-      renderTab();
-      showToast(`Class renamed to "${newName}"`, 'success');
-    }
-
-    function deleteClass(clKey) {
-      if (!requireAdmin('deleting class')) return;
-      const count = state.students.filter(function (s) { return s.studentClass === clKey; }).length;
-      const msg = count > 0
-        ? `Delete class "${formatClassName(clKey)}"? (${count} student(s) will remain in directory.)`
-        : `Delete empty class "${formatClassName(clKey)}"?`;
-      openConfirm('Delete Class', msg, function () {
-        state.classes = state.classes.filter(function (c) { return c !== clKey; });
-        if (classFilter === clKey) classFilter = 'ALL';
-        if (gateClassFilter === clKey) gateClassFilter = 'ALL';
-        logAudit('CLASS_DEL', `Removed class "${formatClassName(clKey)}"`);
-        saveState();
-        renderTab();
-        showToast('Class removed');
-      });
-    }
-
-    function openAddStudent() {
-      if (!requireAdmin('adding student')) return;
-      document.getElementById('studentModalTitle').textContent = 'Add Student';
-      document.getElementById('editStudentId').value = '';
-      document.getElementById('stName').value = '';
-      document.getElementById('stBlock').value = 'A';
-      document.getElementById('stRoom').value = '';
-      document.getElementById('stPhone').value = '';
-      document.getElementById('stSlNo').value = state.students.length + 1;
-      document.getElementById('stClass').innerHTML = state.classes.map(function (c) { return `<option value="${esc(c)}">${esc(formatClassName(c))}</option>`; }).join('');
-      document.getElementById('studentModal').classList.remove('hidden');
-    }
-
-    function openEditStudent(id) {
-      if (!requireAdmin('editing student')) return;
-      const s = state.students.find(function (x) { return x.id === id; });
-      if (!s) return;
-      document.getElementById('studentModalTitle').textContent = 'Edit Student';
-      document.getElementById('editStudentId').value = s.id;
-      document.getElementById('stName').value = s.name;
-      document.getElementById('stBlock').value = s.block || '';
-      document.getElementById('stRoom').value = s.roomNo || '';
-      document.getElementById('stPhone').value = s.parentPhone || '';
-      document.getElementById('stSlNo').value = s.slNo || '';
-      document.getElementById('stClass').innerHTML = state.classes.map(function (c) { return `<option value="${esc(c)}" ${c === s.studentClass ? 'selected' : ''}>${esc(formatClassName(c))}</option>`; }).join('');
-      document.getElementById('studentModal').classList.remove('hidden');
-    }
-
-    function saveStudent(e) {
-      e.preventDefault();
-      if (!requireAdmin('saving student')) return;
-      const id = document.getElementById('editStudentId').value;
-      const name = document.getElementById('stName').value.trim();
-      if (!name) return showToast('Enter student name', 'error');
-      const obj = {
-        name: name,
-        studentClass: document.getElementById('stClass').value,
-        block: document.getElementById('stBlock').value.trim(),
-        roomNo: document.getElementById('stRoom').value.trim(),
-        parentPhone: document.getElementById('stPhone').value.trim(),
-        slNo: Number(document.getElementById('stSlNo').value) || state.students.length + 1
-      };
-      if (id) {
-        const idx = state.students.findIndex(function (x) { return x.id === id; });
-        if (idx >= 0) state.students[idx] = Object.assign({}, state.students[idx], obj);
-        logAudit('EDIT', `Updated student ${name}`);
-      } else {
-        state.students.push(Object.assign({ id: 'st_' + Date.now(), batch: '' }, obj));
-        logAudit('EDIT', `Added student ${name}`);
-      }
-      closeModal('studentModal'); saveState(); renderTab(); showToast('Student saved', 'success');
-    }
-
-    function deleteStudent(id) {
-      if (!requireAdmin('deleting student')) return;
-      const s = state.students.find(function (x) { return x.id === id; });
-      if (!s) return;
-      openConfirm('Delete Student', `Remove "${s.name}" from the directory?`, function () {
-        state.students = state.students.filter(function (x) { return x.id !== id; });
-        logAudit('DELETE', `Deleted student ${s.name}`);
-        saveState(); renderTab();
-      });
-    }
-
-    function addClass() {
-      if (!requireAdmin('adding class')) return;
-      const name = document.getElementById('newClassName').value.trim();
-      if (!name) return;
-      if (!state.classes.includes(name)) {
-        state.classes.push(name);
-        logAudit('CLASS', `Created class ${formatClassName(name)}`);
-        saveState(); renderTab(); showToast('Class added', 'success');
-      } else {
-        showToast('Class already exists', 'error');
-      }
-    }
-
-    // =========================================================================
-    // 13. NEW 🎨 APP CUSTOMIZATION TAB (ADMIN ONLY)
-    // =========================================================================
-    function renderCustomization() {
-      if (!isAdmin()) return '';
-      const b = getBranding();
-      const presets = [
-        { name: 'Navy & Cyan (Default)', p: '#072a4f', a: '#0284c7', bg: '#eef2f7' },
-        { name: 'Emerald & Slate',       p: '#064e3b', a: '#059669', bg: '#ecfdf5' },
-        { name: 'Royal Indigo',          p: '#1e1b4b', a: '#4f46e5', bg: '#eef2ff' },
-        { name: 'Crimson Dark',          p: '#450a0a', a: '#dc2626', bg: '#fef2f2' }
-      ];
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold bh-text-primary">🎨 App Customization</h2>
-                <p class="text-xs text-slate-500">Customize app name, logo, colors, and WhatsApp report branding live. Admin only.</p>
-              </div>
-              <button type="button" onclick="resetBranding()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">↺ Reset to Default Branding</button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">App Name / Title</label>
-                <input id="brandAppName" value="${esc(b.appName)}" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">App Subtitle / Tagline</label>
-                <input id="brandSubtitle" value="${esc(b.subtitle)}" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500" />
-              </div>
-            </div>
-
-            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 space-y-3">
-              <div class="text-xs font-extrabold bh-text-primary">App Logo Settings</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Short Badge Text (fallback)</label>
-                  <input id="brandLogoText" maxlength="6" value="${esc(b.logoText)}" placeholder="B•H" class="w-full px-3 py-2 text-sm font-bold bg-white border border-slate-300 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Logo Image URL (optional)</label>
-                  <input id="brandLogoUrl" value="${esc(b.logoUrl)}" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-xl" />
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="px-3.5 py-2 rounded-xl bh-bg-primary text-white text-xs font-bold cursor-pointer hover:opacity-90">
-                  📤 Upload Logo Image
-                  <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
-                </label>
-                ${b.logoUrl ? `<button type="button" onclick="clearCustomLogo()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">✕ Clear Uploaded Logo</button>` : ''}
-                <span class="text-[11px] text-slate-500">${b.logoUrl ? 'Custom image logo active' : 'Using text badge logo'}</span>
-              </div>
-            </div>
-
-            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50 space-y-3">
-              <div class="text-xs font-extrabold bh-text-primary">Theme Colors</div>
-              <div class="grid grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Primary</label>
-                  <input id="brandPrimary" type="color" value="${esc(b.primaryColor)}" class="w-full h-10 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Accent</label>
-                  <input id="brandAccent" type="color" value="${esc(b.accentColor)}" class="w-full h-10 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Background</label>
-                  <input id="brandBg" type="color" value="${esc(b.bgColor)}" class="w-full h-10 rounded-lg border border-slate-300 cursor-pointer bg-white p-0.5" />
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-1.5">
-                ${presets.map(function (pr) {
-                  return `<button type="button" onclick="applyColorPreset('${pr.p}','${pr.a}','${pr.bg}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-[11px] font-bold flex items-center gap-1.5 hover:bg-slate-100">
-                    <span class="w-3 h-3 rounded-full inline-block" style="background:${pr.p}"></span>
-                    <span class="w-3 h-3 rounded-full inline-block" style="background:${pr.a}"></span>
-                    ${pr.name}
-                  </button>`;
-                }).join('')}
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp Report Header</label>
-                <input id="brandWaHeader" value="${esc(b.reportHeader)}" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp Report Footer (optional)</label>
-                <input id="brandWaFooter" value="${esc(b.reportFooter)}" placeholder="e.g. Sent via Bright Hostel App" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl" />
-              </div>
-            </div>
-
-            <button type="button" onclick="saveBranding()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bh-bg-accent hover:opacity-90 text-white text-sm font-extrabold shadow-sm transition">
-              💾 Save &amp; Apply Customization
-            </button>
-          </div>
-        </div>`;
-    }
-
-    function applyColorPreset(p, a, bg) {
-      if (!requireAdmin('changing theme')) return;
-      document.getElementById('brandPrimary').value = p;
-      document.getElementById('brandAccent').value = a;
-      document.getElementById('brandBg').value = bg;
-      saveBranding();
-    }
-
-    function handleLogoUpload(ev) {
-      if (!requireAdmin('uploading logo')) return;
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        if (!state.settings.branding) state.settings.branding = clone(DEFAULT_BRANDING);
-        state.settings.branding.logoUrl = reader.result;
-        applyBranding();
-        logAudit('BRANDING', 'Uploaded custom app logo image');
-        saveState();
-        renderTab();
-        showToast('Logo uploaded & applied!', 'success');
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearCustomLogo() {
-      if (!requireAdmin('clearing logo')) return;
-      if (!state.settings.branding) state.settings.branding = clone(DEFAULT_BRANDING);
-      state.settings.branding.logoUrl = '';
-      applyBranding();
-      logAudit('BRANDING', 'Cleared custom logo image');
-      saveState();
-      renderTab();
-      showToast('Reverted to text badge logo');
-    }
-
-    function saveBranding() {
-      if (!requireAdmin('saving customization')) return;
-      state.settings.branding = {
-        appName: document.getElementById('brandAppName').value.trim() || DEFAULT_BRANDING.appName,
-        subtitle: document.getElementById('brandSubtitle').value.trim() || DEFAULT_BRANDING.subtitle,
-        logoText: document.getElementById('brandLogoText').value.trim() || DEFAULT_BRANDING.logoText,
-        logoUrl: document.getElementById('brandLogoUrl').value.trim() || (state.settings.branding ? state.settings.branding.logoUrl : ''),
-        primaryColor: document.getElementById('brandPrimary').value || DEFAULT_BRANDING.primaryColor,
-        accentColor: document.getElementById('brandAccent').value || DEFAULT_BRANDING.accentColor,
-        bgColor: document.getElementById('brandBg').value || DEFAULT_BRANDING.bgColor,
-        reportHeader: document.getElementById('brandWaHeader').value.trim() || DEFAULT_BRANDING.reportHeader,
-        reportFooter: document.getElementById('brandWaFooter').value.trim()
-      };
-      state.customReports = {};
-      applyBranding();
-      logAudit('BRANDING', `Updated app branding (${state.settings.branding.appName})`);
-      saveState();
-      renderNav();
-      renderTab();
-      showToast('Customization saved & applied!', 'success');
-    }
-
-    function resetBranding() {
-      if (!requireAdmin('resetting branding')) return;
-      openConfirm('Reset Branding?', 'Restore default app name, logo, colors, and report header?', function () {
-        state.settings.branding = clone(DEFAULT_BRANDING);
-        state.customReports = {};
-        applyBranding();
-        logAudit('BRANDING', 'Reset app branding to defaults');
-        saveState();
-        renderNav();
-        renderTab();
-        showToast('Branding reset to default');
-      });
-    }
-
-    // =========================================================================
-    // 14. SETTINGS TAB (ADMIN ONLY)
-    // =========================================================================
-    function renderSettings() {
-      if (!isAdmin()) return '';
-      const switches = CHECKPOINTS.map(function (cp) {
-        const checked = isCpEnabled(cp.id) ? 'checked' : '';
-        return `
-          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div>
-              <strong class="text-sm font-extrabold bh-text-primary block">${cp.label}</strong>
-              <small class="text-xs text-slate-500">${checked ? 'Active — shown in top navigation & summary dashboard' : 'Disabled — hidden from navigation & summary'}</small>
-            </div>
-            <label class="bh-switch">
-              <input type="checkbox" ${checked} onchange="toggleCheckpoint('${cp.id}', this.checked)" />
-              <span class="bh-slider"></span>
-            </label>
-          </div>`;
-      }).join('');
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div>
-              <h2 class="text-base font-extrabold bh-text-primary">⚙️ Attendance Checkpoint Switches</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Turn ON only the checkpoints you want visible to all staff.</p>
-            </div>
-            <div class="space-y-2.5">${switches}</div>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <h2 class="text-base font-extrabold bh-text-primary">Reset Controls (Admin Only)</h2>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="resetAllDayAttendance()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">↺ Reset All Checkpoints (${fmtDate(currentDate)})</button>
-              <button type="button" onclick="resetDefault()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">↺ Reset Full App to Default (63 Students)</button>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function toggleCheckpoint(cpId, enabled) {
-      if (!requireAdmin('toggling checkpoint')) return;
-      if (!state.settings.enabledCheckpoints) state.settings.enabledCheckpoints = {};
-      state.settings.enabledCheckpoints[cpId] = enabled;
-      const cp = CHECKPOINTS.find(function (c) { return c.id === cpId; });
-      logAudit('SETTINGS', `${cp.label} ${enabled ? 'enabled' : 'disabled'}`);
-      saveState();
-      renderNav();
-      renderTab();
-      showToast(`${cp.short} ${enabled ? 'Enabled' : 'Disabled'}`);
-    }
-
-    function resetAllDayAttendance() {
-      if (!requireAdmin('resetting all checkpoints')) return;
-      openConfirm('Reset All Checkpoints', `Reset attendance across all checkpoints for ${fmtDate(currentDate)}?`, function () {
-        state.attendance[currentDate] = {};
-        Object.keys(state.customReports).forEach(function (k) {
-          if (k.startsWith(currentDate + '__')) delete state.customReports[k];
-        });
-        logAudit('RESET', `Reset all checkpoints on ${fmtDate(currentDate)}`);
-        saveState();
-        renderTab();
-        showToast('Day attendance reset');
-      });
-    }
-
-    // =========================================================================
-    // 15. STAFF & AUDIT TAB (ADMIN ONLY)
-    // =========================================================================
-    function renderAudit() {
-      if (!isAdmin()) return '';
-      const staffRows = (state.users || []).map(function (u) {
-        return `
-          <tr class="border-t border-slate-100 hover:bg-slate-50">
-            <td class="py-2 px-3 font-bold text-slate-900">${esc(u.name)}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${u.role === 'Admin' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'}">${esc(u.role)}</span></td>
-            <td class="py-2 px-3 font-mono text-slate-600">••••</td>
-            <td class="py-2 px-3 whitespace-nowrap flex gap-1.5">
-              <button type="button" onclick="openEditStaff('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Edit</button>
-              ${u.id !== 'u_admin' ? `<button type="button" onclick="deleteStaff('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Del</button>` : ''}
-            </td>
-          </tr>`;
-      }).join('');
-
-      const auditRows = (state.auditLogs || []).map(function (a) {
-        return `
-          <tr class="border-t border-slate-100 hover:bg-slate-50">
-            <td class="py-2 px-3 whitespace-nowrap text-slate-500">${esc(a.time)}<br><span class="text-[10px]">${esc(a.date)}</span></td>
-            <td class="py-2 px-3 whitespace-nowrap font-bold bh-text-primary">${esc(a.userName)} <span class="text-[10px] font-normal text-slate-500">(${esc(a.role)})</span></td>
-            <td class="py-2 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-slate-100 bh-text-primary font-extrabold text-[10px]">${esc(a.actionType)}</span></td>
-            <td class="py-2 px-3 text-slate-700">${esc(a.details)}</td>
-          </tr>`;
-      }).join('');
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <h2 class="text-base font-extrabold bh-text-primary">Staff Accounts &amp; PINs (${state.users.length})</h2>
-              <button type="button" onclick="openAddStaff()" class="px-3.5 py-1.5 rounded-xl bh-bg-accent text-white text-xs font-bold">+ Add Staff</button>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold">
-                  <tr><th class="py-2 px-3">Name</th><th class="py-2 px-3">Role</th><th class="py-2 px-3">PIN</th><th class="py-2 px-3">Action</th></tr>
-                </thead>
-                <tbody>${staffRows}</tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200">
-              <h2 class="text-base font-extrabold bh-text-primary">Staff Activity &amp; Audit Log (${(state.auditLogs || []).length})</h2>
-            </div>
-            <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 sticky top-0 text-slate-500 uppercase text-[10px] font-bold">
-                  <tr><th class="py-2 px-3">Time</th><th class="py-2 px-3">User</th><th class="py-2 px-3">Type</th><th class="py-2 px-3">Details</th></tr>
-                </thead>
-                <tbody>${auditRows || '<tr><td colspan="4" class="py-6 text-center text-slate-400">No activity yet.</td></tr>'}</tbody>
-              </table>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function openAddStaff() {
-      if (!requireAdmin('adding staff')) return;
-      document.getElementById('staffModalTitle').textContent = 'Add Staff Account';
-      document.getElementById('editStaffId').value = '';
-      document.getElementById('staffName').value = '';
-      document.getElementById('staffRole').value = 'Warden';
-      document.getElementById('staffPin').value = '';
-      document.getElementById('staffModal').classList.remove('hidden');
-    }
-
-    function openEditStaff(id) {
-      if (!requireAdmin('editing staff')) return;
-      const u = state.users.find(function (x) { return x.id === id; });
-      if (!u) return;
-      document.getElementById('staffModalTitle').textContent = 'Edit Staff Account';
-      document.getElementById('editStaffId').value = u.id;
-      document.getElementById('staffName').value = u.name;
-      document.getElementById('staffRole').value = u.role;
-      document.getElementById('staffPin').value = u.pin;
-      document.getElementById('staffModal').classList.remove('hidden');
-    }
-
-    function saveStaff(e) {
-      e.preventDefault();
-      if (!requireAdmin('saving staff')) return;
-      const id = document.getElementById('editStaffId').value;
-      const name = document.getElementById('staffName').value.trim();
-      const role = document.getElementById('staffRole').value;
-      const pin = document.getElementById('staffPin').value.trim();
-      if (!name || !pin) return showToast('Enter name and PIN', 'error');
-      if (id) {
-        const idx = state.users.findIndex(function (x) { return x.id === id; });
-        if (idx >= 0) state.users[idx] = { id: id, name: name, role: role, pin: pin };
-        logAudit('STAFF', `Updated staff account ${name} (${role})`);
-      } else {
-        state.users.push({ id: 'u_' + Date.now(), name: name, role: role, pin: pin });
-        logAudit('STAFF', `Added staff account ${name} (${role})`);
-      }
-      closeModal('staffModal'); saveState(); renderTab(); showToast('Staff saved', 'success');
-    }
-
-    function deleteStaff(id) {
-      if (!requireAdmin('deleting staff')) return;
-      if (id === 'u_admin') return showToast('Cannot delete primary Admin account', 'error');
-      const u = state.users.find(function (x) { return x.id === id; });
-      openConfirm('Delete Staff Account', `Remove "${u ? u.name : id}"?`, function () {
-        state.users = state.users.filter(function (x) { return x.id !== id; });
-        logAudit('STAFF', `Deleted staff account ${u ? u.name : id}`);
-        saveState(); renderTab(); showToast('Staff removed');
-      });
-    }
-
-    // =========================================================================
-    // 16. REPORTS & SYNC + COPYABLE Code.gs (ADMIN ONLY)
-    // =========================================================================
-    function getAppsScriptCode() {
-      return `/**
- * Bright Hostel Boys Attendance — Google Apps Script Backend (Code.gs)
- * Deploy as Web App: Execute as "Me", Who has access "Anyone"
- */
-function doGet(e) {
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sh = ss.getSheetByName('CloudState');
-    var output = { status: 'empty', data: null };
-
-    if (sh) {
-      var val = sh.getRange('A1').getValue();
-      if (val && typeof val === 'string') {
-        output = { status: 'ok', data: JSON.parse(val) };
-      }
-    }
-
-    return ContentService.createTextOutput(JSON.stringify(output))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'error',
-      message: err.toString(),
-      data: null
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function doPost(e) {
-  try {
-    if (!e || !e.postData || !e.postData.contents) {
-      throw new Error('Missing POST body');
-    }
-    var payload = JSON.parse(e.postData.contents);
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-
-    // 1. Save compact CloudState JSON into cell A1 (safe under 50k chars)
-    var stateSheet = ss.getSheetByName('CloudState');
-    if (!stateSheet) stateSheet = ss.insertSheet('CloudState');
-
-    var compactState = {
-      version: payload.version || 'bh_v11',
-      updatedAt: payload.updatedAt || new Date().toISOString(),
-      students: payload.students || [],
-      classes: payload.classes || [],
-      users: payload.users || [],
-      attendance: payload.attendance || {},
-      gate: payload.gate || [],
-      auditLogs: (payload.auditLogs || []).slice(0, 20),
-      settings: payload.settings || {}
-    };
-
-    var jsonStr = JSON.stringify(compactState);
-    if (jsonStr.length > 49500) {
-      compactState.auditLogs = [];
-      jsonStr = JSON.stringify(compactState);
-    }
-
-    stateSheet.getRange('A1').setValue(jsonStr);
-    stateSheet.getRange('B1').setValue('Last Updated: ' + compactState.updatedAt);
-
-    // 2. Update human-readable AttendanceLog tab
-    var headers = ['date','slNo','name','block','roomNo','studentClass','morningDeparture','schoolBusBoarding','hostelEntry','eveningStudyHall','nightFinalRollCall'];
-    var values = [headers];
-
-    if (compactState.students.length > 0 && compactState.attendance) {
-      var dates = Object.keys(compactState.attendance).sort();
-      dates.forEach(function(dateKey) {
-        var dayAtt = compactState.attendance[dateKey] || {};
-        compactState.students.forEach(function(s) {
-          values.push([
-            dateKey,
-            s.slNo !== undefined ? String(s.slNo) : '',
-            s.name || '',
-            s.block || '',
-            s.roomNo || '',
-            s.studentClass || '',
-            (dayAtt.cp_8am && dayAtt.cp_8am[s.id]) || '',
-            (dayAtt.cp_430pm && dayAtt.cp_430pm[s.id]) || '',
-            (dayAtt.cp_445pm && dayAtt.cp_445pm[s.id]) || '',
-            (dayAtt.cp_630pm && dayAtt.cp_630pm[s.id]) || '',
-            (dayAtt.cp_night && dayAtt.cp_night[s.id]) || ''
-          ]);
-        });
-      });
-    }
-
-    if (values.length > 1) {
-      var logSheet = ss.getSheetByName('AttendanceLog');
-      if (!logSheet) logSheet = ss.insertSheet('AttendanceLog');
-      logSheet.clearContents();
-      logSheet.getRange(1, 1, values.length, headers.length).setValues(values);
-      logSheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e2e8f0');
-    }
-
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'ok',
-      updatedAt: compactState.updatedAt
-    })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'error',
-      message: err.toString()
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-}`;
-    }
-
-    function renderSync() {
-      if (!isAdmin()) return '';
-      return `
-        <div class="space-y-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div>
-              <h2 class="text-base font-extrabold bh-text-primary">Google Sheets Cloud Sync (Safe Auto-Sync)</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Auto-pushes 2s after edits • Auto-pulls on login &amp; every 20s • Safe Merge protects local data.</p>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Google Sheets Web App URL (Apps Script /exec)</label>
-              <input id="sheetsUrlInput" value="${esc(state.settings.sheetsUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec"
-                class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl" />
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="saveSheetsUrl()" class="px-3.5 py-2 rounded-xl bh-bg-accent text-white text-xs font-bold">Save URL</button>
-              <button type="button" onclick="pushToCloud(true)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">↑ Push Sync Now</button>
-              <button type="button" onclick="pullFromCloud(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 bh-text-primary border border-slate-300 text-xs font-bold">↓ Safe Pull from Cloud</button>
-            </div>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold bh-text-primary">Google Apps Script Backend (Code.gs)</h2>
-                <p class="text-xs text-slate-500">Paste into Extensions → Apps Script, save, and deploy as Web App (Access: Anyone).</p>
-              </div>
-              <button type="button" onclick="copyTextFallback(getAppsScriptCode(), 'Apps Script Code.gs copied!')"
-                class="px-3.5 py-2 rounded-xl bh-bg-primary hover:opacity-90 text-white text-xs font-bold transition">
-                📋 Copy Apps Script Code (Code.gs)
-              </button>
-            </div>
-            <pre class="bg-[#0f172a] text-sky-200 p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto max-h-60 leading-relaxed">${esc(getAppsScriptCode())}</pre>
-          </div>
-
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-            <h2 class="text-base font-extrabold bh-text-primary">Backup &amp; Reset (JSON)</h2>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="exportBackup()" class="px-3.5 py-2 rounded-xl bh-bg-primary text-white text-xs font-bold">⬇ Export JSON Backup</button>
-              <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 bh-text-primary border border-slate-300 text-xs font-bold cursor-pointer">
-                ⬆ Import JSON Backup
-                <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
-              </label>
-              <button type="button" onclick="resetDefault()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">↺ Reset Full App to Default (63 Students)</button>
-            </div>
-          </div>
-        </div>`;
-    }
-
-    function saveSheetsUrl() {
-      if (!requireAdmin('updating Sheets URL')) return;
-      state.settings.sheetsUrl = document.getElementById('sheetsUrlInput').value.trim();
-      saveState(true);
-      showToast('Sheets URL saved', 'success');
-    }
-
-    async function pushToCloud(manual) {
-      const url = state.settings && state.settings.sheetsUrl;
-      if (!url) { if (manual) showToast('No Sheets URL configured', 'error'); return; }
-      setSyncStatus('syncing', 'Pushing...');
-      try {
-        const payload = clone(state);
-        if (payload.auditLogs && payload.auditLogs.length > 20) payload.auditLogs = payload.auditLogs.slice(0, 20);
-        delete payload.customReports;
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        setSyncStatus('ok', 'Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-        if (manual) showToast('Pushed to Google Sheets!', 'success');
-      } catch (e) {
-        setSyncStatus('err', 'Push Failed');
-        if (manual) showToast('Push failed', 'error');
-      }
-    }
-
-    async function pullFromCloud(manual) {
-      const url = state.settings && state.settings.sheetsUrl;
-      if (!url) { if (manual) showToast('No Sheets URL configured', 'error'); return; }
-      setSyncStatus('syncing', 'Checking...');
-      try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}action=get&t=${Date.now()}`, { method: 'GET' });
-        const raw = await res.json();
-        const data = (raw && raw.data && typeof raw.data === 'object') ? raw.data : raw;
-
-        if (data && Array.isArray(data.students) && data.students.length > 0) {
-          if (data.attendance && Object.keys(data.attendance).length > 0) {
-            Object.keys(data.attendance).forEach(function (dKey) {
-              const remoteDay = data.attendance[dKey] || {};
-              const localDay = state.attendance[dKey] || {};
-              const mergedDay = Object.assign({}, localDay);
-              Object.keys(remoteDay).forEach(function (cpKey) {
-                const rMap = remoteDay[cpKey] || {};
-                const lMap = localDay[cpKey] || {};
-                mergedDay[cpKey] = Object.keys(rMap).length > 0 ? Object.assign({}, lMap, rMap) : lMap;
-              });
-              state.attendance[dKey] = mergedDay;
-            });
-          }
-          if (Array.isArray(data.gate)) state.gate = data.gate;
-          if (Array.isArray(data.classes) && data.classes.length > 0) state.classes = data.classes;
-          if (Array.isArray(data.users) && data.users.length > 0) state.users = data.users;
-          state.students = data.students;
-          if (data.settings) {
-            if (data.settings.enabledCheckpoints) state.settings.enabledCheckpoints = data.settings.enabledCheckpoints;
-            if (data.settings.branding) state.settings.branding = Object.assign({}, DEFAULT_BRANDING, data.settings.branding);
-            if (data.settings.classDisplayMap) state.settings.classDisplayMap = data.settings.classDisplayMap;
-          }
-          state.updatedAt = data.updatedAt || new Date().toISOString();
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          applyBranding();
-          setSyncStatus('ok', 'Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-          if (currentUser) { renderNav(); renderTab(); }
-          if (manual) showToast('Safely updated from Cloud!', 'success');
-        } else {
-          setSyncStatus('ok', 'Local Kept');
-          if (manual) showToast('Cloud record empty — local data kept safe!');
-        }
-      } catch (e) {
-        setSyncStatus('err', 'Offline / Local');
-        if (manual) showToast('Could not read from Cloud — local data safe');
-      }
-    }
-
-    function exportBackup() {
-      if (!requireAdmin('exporting backup')) return;
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `bright_hostel_v11_backup_${todayISO()}.json`;
-      a.click();
-      showToast('JSON backup exported', 'success');
-    }
-
-    function importBackup(ev) {
-      if (!requireAdmin('importing backup')) return;
-      const file = ev.target.files[0];
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = function () {
-        try {
-          const data = JSON.parse(r.result);
-          if (Array.isArray(data.students) && data.students.length > 0) {
-            state = data;
-            if (!state.settings) state.settings = clone(DEFAULT_BACKUP.settings);
-            if (!state.settings.branding) state.settings.branding = clone(DEFAULT_BRANDING);
-            if (!state.settings.enabledCheckpoints) state.settings.enabledCheckpoints = clone(DEFAULT_BACKUP.settings.enabledCheckpoints);
-            if (!state.customReports) state.customReports = {};
-            applyBranding();
-            saveState(true); renderNav(); renderTab(); showToast('Backup imported!', 'success');
-          } else {
-            showToast('Invalid backup file', 'error');
-          }
-        } catch (e) {
-          showToast('Failed to parse JSON', 'error');
-        }
-      };
-      r.readAsText(file);
-    }
-
-    function resetDefault() {
-      if (!requireAdmin('resetting full app')) return;
-      openConfirm('Reset Full App to Default?', 'Restore the default 63-student dataset, users, and branding?', function () {
-        state = clone(DEFAULT_BACKUP);
-        applyBranding();
-        saveState(true); renderNav(); renderTab(); showToast('Reset to default data');
-      });
-    }
-
-    // Boot
     document.getElementById('datePicker').value = currentDate;
     initLogin();
   </script>
